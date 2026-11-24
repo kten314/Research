@@ -18,7 +18,7 @@
     320,
     600
   ],
-  "H": 10,
+  "H": 20,
   "A": 25,
   "blocks": [
     {
@@ -27,7 +27,7 @@
       "il1": 195,
       "xl0": 0,
       "xl1": 147,
-      "fold": 1,
+      "fold": 2,
       "has_reservoir": true,
       "high_discontinuity": false
     },
@@ -37,7 +37,7 @@
       "il1": 195,
       "xl0": 147,
       "xl1": 295,
-      "fold": 1,
+      "fold": 3,
       "has_reservoir": false,
       "high_discontinuity": false
     },
@@ -47,7 +47,7 @@
       "il1": 195,
       "xl0": 295,
       "xl1": 442,
-      "fold": 2,
+      "fold": 3,
       "has_reservoir": false,
       "high_discontinuity": true
     },
@@ -77,8 +77,8 @@
       "il1": 391,
       "xl0": 147,
       "xl1": 295,
-      "fold": 2,
-      "has_reservoir": true,
+      "fold": 1,
+      "has_reservoir": false,
       "high_discontinuity": false
     },
     {
@@ -97,7 +97,7 @@
       "il1": 391,
       "xl0": 442,
       "xl1": 590,
-      "fold": 3,
+      "fold": 2,
       "has_reservoir": false,
       "high_discontinuity": true
     },
@@ -128,7 +128,7 @@
       "xl0": 295,
       "xl1": 442,
       "fold": 2,
-      "has_reservoir": true,
+      "has_reservoir": false,
       "high_discontinuity": false
     },
     {
@@ -168,7 +168,7 @@
       "xl0": 295,
       "xl1": 442,
       "fold": 0,
-      "has_reservoir": true,
+      "has_reservoir": false,
       "high_discontinuity": false
     },
     {
@@ -177,10 +177,10 @@
       "il1": 782,
       "xl0": 442,
       "xl1": 590,
-      "fold": 3,
+      "fold": 1,
       "has_reservoir": false,
       "high_discontinuity": false
     }
   ],
-  "hash": "2e7fe711e2d948fc"
+  "hash": "4e8401c2d5e15e8f"
 }

@@ -1,7 +1,8 @@
 {
   "inputs": {
-    "seismic": "/Users/student/Downloads/phase1/data/parihaka_full/parihaka_data_train.npz",
-    "labels": "/Users/student/Downloads/phase1/data/parihaka_full/parihaka_labels_train.npz"
+    "seismic": null,
+    "labels": "/mnt/user-data/uploads/phase1/data/parihaka_full/parihaka_labels_train.npz",
+    "reused_maps_from": "/mnt/user-data/uploads/phase1/audit_parihaka_full"
   },
   "shape_il_xl_z": [
     782,
@@ -129,32 +130,40 @@
     "1": {
       "5": 0.4792219274977896,
       "10": 0.38992042440318303,
+      "15": 0.32891246684350134,
       "20": 0.24491600353669318,
+      "25": 0.14765694076038904,
       "40": 0.03713527851458886
     },
     "25": {
       "5": 0.4792219274977896,
       "10": 0.38992042440318303,
+      "15": 0.32891246684350134,
       "20": 0.24491600353669318,
+      "25": 0.14765694076038904,
       "40": 0.03713527851458886
     },
     "100": {
       "5": 0.4792219274977896,
       "10": 0.38992042440318303,
+      "15": 0.32891246684350134,
       "20": 0.24491600353669318,
+      "25": 0.14765694076038904,
       "40": 0.03713527851458886
     },
     "400": {
       "5": 0.4792219274977896,
       "10": 0.38992042440318303,
+      "15": 0.32891246684350134,
       "20": 0.24491600353669318,
+      "25": 0.14765694076038904,
       "40": 0.03713527851458886
     }
   },
   "selected": {
-    "H": 10,
+    "H": 20,
     "A": 25,
-    "base_rate": 0.38992042440318303
+    "base_rate": 0.24491600353669318
   },
   "reservoir_classes": [
     "Slope Valley"
@@ -163,29 +172,29 @@
     {
       "fold": 0,
       "blocks": 4,
-      "reservoir_blocks": 2,
+      "reservoir_blocks": 1,
       "high_disc_blocks": 1,
       "both": 0,
       "candidates": 266,
-      "base_rate": 0.2781954887218045
+      "base_rate": 0.21804511278195488
     },
     {
       "fold": 1,
       "blocks": 4,
-      "reservoir_blocks": 2,
+      "reservoir_blocks": 1,
       "high_disc_blocks": 1,
       "both": 0,
       "candidates": 290,
-      "base_rate": 0.3482758620689655
+      "base_rate": 0.2413793103448276
     },
     {
       "fold": 2,
       "blocks": 4,
-      "reservoir_blocks": 3,
+      "reservoir_blocks": 2,
       "high_disc_blocks": 1,
       "both": 0,
-      "candidates": 283,
-      "base_rate": 0.4028268551236749
+      "candidates": 273,
+      "base_rate": 0.2454212454212454
     },
     {
       "fold": 3,
@@ -193,15 +202,16 @@
       "reservoir_blocks": 2,
       "high_disc_blocks": 1,
       "both": 0,
-      "candidates": 292,
-      "base_rate": 0.5205479452054794
+      "candidates": 302,
+      "base_rate": 0.271523178807947
     }
   ],
-  "split_hash": "2e7fe711e2d948fc",
+  "split_hash": "4e8401c2d5e15e8f",
   "notes": [
     "axis_order=auto: shape (1006, 782, 590) -> treated axis 0 (longest) as time, axis 1 as inline, axis 2 as crossline. CHECK THIS on a section plot.",
+    "Seismic maps and amplitude statistics reused from /mnt/user-data/uploads/phase1/audit_parihaka_full (same volume and window).",
     "Labels are 1-based; class i in the config = label value i+1.",
     "Only 0 blocks have both reservoir and a high-discontinuity flag: the thesis test (does uncertainty track discontinuities?) has little data on this volume."
   ],
-  "runtime_s": 21.8
+  "runtime_s": 13.5
 }

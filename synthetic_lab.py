@@ -189,6 +189,8 @@ def audit_config(base_toml: str, n_z: int, fold_plus_throw: float) -> str:
             line = "eval_window_samples = [0, -1]    # synthetic: whole volume"
         if section == "[decision]" and s.startswith("candidate_spacing_traces"):
             line = "candidate_spacing_traces = 10    # synthetic volumes are smaller than Parihaka"
+        if section == "[decision]" and s.startswith("net_thickness_samples"):
+            line = "net_thickness_samples = 10       # synthetic channels are thinner than Parihaka's (H=20 there)"
         if section == "[holdout]" and s.startswith("buffer_traces"):
             line = "buffer_traces = 8                # scaled to the synthetic block size"
         out.append(line)

@@ -296,7 +296,10 @@ def plots(out: Path, profile, names, sand_total, disc, blocks, base_tbl, h_list,
 # ------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--seismic", required=True)
+    ap.add_argument("--seismic", help="required unless --reuse-maps is given")
+    ap.add_argument("--reuse-maps", metavar="AUDIT_DIR",
+                    help="reuse discontinuity/lineament maps and amplitude stats from an earlier audit of the same "
+                         "volume (they do not depend on H, A, C or the reservoir classes); skips the seismic pass")
     ap.add_argument("--labels", required=True)
     ap.add_argument("--seismic-key"); ap.add_argument("--labels-key")
     ap.add_argument("--config", default="phase1.toml")
@@ -312,16 +315,31 @@ def main():
     notes: list[str] = []
     rng = np.random.default_rng(hcfg["seed"])
 
-    seis = to_il_xl_z(load_array(args.seismic, args.seismic_key), pcfg["axis_order"], notes)
-    labels = to_il_xl_z(load_array(args.labels, args.labels_key), pcfg["axis_order"], [])
-    if seis.shape != labels.shape:
-        sys.exit(f"Seismic {seis.shape} and labels {labels.shape} differ after reordering")
-    n_il, n_xl, n_z = seis.shape
+    reuse = Path(args.reuse_maps) if args.reuse_maps else None
+    if not (args.seismic or reuse):
+        sys.exit("Give --seismic, or --reuse-maps with an earlier audit folder")
+    labels = to_il_xl_z(load_array(args.labels, args.labels_key), pcfg["axis_order"], notes if reuse else [])
+    if reuse:
+        prev = json.loads((reuse / "audit.json").read_text())
+        if tuple(prev["shape_il_xl_z"]) != labels.shape:
+            sys.exit(f"--reuse-maps audit has shape {prev['shape_il_xl_z']}, labels are {labels.shape}")
+        if prev["eval_window_samples"] != list(dec["eval_window_samples"]) and dec["eval_window_samples"][1] != -1:
+            if prev["eval_window_samples"][0] != dec["eval_window_samples"][0] or prev["eval_window_samples"][1] != dec["eval_window_samples"][1]:
+                sys.exit("--reuse-maps: the evaluation window changed, so the coherence maps must be recomputed")
+        seis = None
+        amp = prev["amplitude"]
+        notes.append(f"Seismic maps and amplitude statistics reused from {reuse} (same volume and window).")
+    else:
+        seis = to_il_xl_z(load_array(args.seismic, args.seismic_key), pcfg["axis_order"], notes)
+        if seis.shape != labels.shape:
+            sys.exit(f"Seismic {seis.shape} and labels {labels.shape} differ after reordering")
+    n_il, n_xl, n_z = labels.shape
     names = pcfg["class_names"]; k = len(names)
-    print(f"[audit] volume (il, xl, z) = {seis.shape}")
+    print(f"[audit] volume (il, xl, z) = {labels.shape}")
 
     # 1. amplitude health
-    amp = amplitude_health(seis, rng)
+    if seis is not None:
+        amp = amplitude_health(seis, rng)
 
     # 2. labels
     base, counts = detect_label_base(labels, k)
@@ -348,11 +366,12 @@ def main():
     sand = np.zeros((n_il, n_xl, z1 - z0), dtype=bool)
     for a, b in chunks(n_il):
         L = np.asarray(labels[a:b]).astype(np.int64)
-        S = np.asarray(seis[a:b], dtype=np.float64)
+        S = np.asarray(seis[a:b], dtype=np.float64) if seis is not None else None
         for c in range(k):
             m = L == c + base
             profile[:, c] += m.sum(axis=(0, 1))
-            amp_sum[c] += np.abs(S[m]).sum(); amp_sq[c] += (S[m] ** 2).sum()
+            if S is not None:
+                amp_sum[c] += np.abs(S[m]).sum(); amp_sq[c] += (S[m] ** 2).sum()
         w = lut_sand[L[:, :, z0:z1]]
         sand[a:b] = w
         sand_total[a:b] = w.sum(axis=2)
@@ -366,7 +385,8 @@ def main():
             "class": nm, "label_value": c + base, "voxels": nvox,
             "fraction": nvox / counts.sum(),
             "z_first": int(zs.min()) if zs.size else None, "z_last": int(zs.max()) if zs.size else None,
-            "mean_abs_amp": amp_sum[c] / max(nvox, 1), "rms_amp": float(np.sqrt(amp_sq[c] / max(nvox, 1))),
+            "mean_abs_amp": (amp_sum[c] / max(nvox, 1)) if seis is not None else prev["classes"][c]["mean_abs_amp"],
+            "rms_amp": float(np.sqrt(amp_sq[c] / max(nvox, 1))) if seis is not None else prev["classes"][c]["rms_amp"],
             "sand_prone": nm in pcfg["sand_prone"], "mixed": nm in pcfg["mixed"],
         })
 
@@ -387,8 +407,11 @@ def main():
     del sand
 
     # 4. discontinuity proxy
-    print("[audit] coherence ...")
-    disc, lineament = coherence_map(seis, z0, z1, hcfg["coherence_trace_halfwidth"], hcfg["coherence_window_samples"])
+    if reuse:
+        disc, lineament = np.load(reuse / "discontinuity_map.npy"), np.load(reuse / "lineament_map.npy")
+    else:
+        print("[audit] coherence ...")
+        disc, lineament = coherence_map(seis, z0, z1, hcfg["coherence_trace_halfwidth"], hcfg["coherence_window_samples"])
     # Block flags use the lineament map (see coherence_map): sharp, locally anomalous
     # discontinuities, so they are not driven by overall noise level or dipping-fault smearing.
     lin_thr = float(np.percentile(lineament, 90))
@@ -456,7 +479,7 @@ def main():
     plot_notes = plots(out, profile, names, sand_total, disc, blocks, base_tbl, h_all, a_all, lineament)
     notes += plot_notes
     result = {
-        "inputs": {"seismic": args.seismic, "labels": args.labels},
+        "inputs": {"seismic": args.seismic, "labels": args.labels, "reused_maps_from": str(reuse) if reuse else None},
         "shape_il_xl_z": [n_il, n_xl, n_z], "eval_window_samples": [z0, z1],
         "amplitude": amp, "label_base": base, "classes": class_stats,
         "sand_prone_thickness": thickness, "connected_bodies": int(n_bodies), "cc_stride": st,

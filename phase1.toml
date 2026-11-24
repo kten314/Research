@@ -12,9 +12,12 @@ eval_window_samples = [320, 600]    # v0.2: Slope Valley occurs in samples 334-5
 # Success rule: the well penetrates >= H samples of reservoir that belongs to a
 # connected body whose map footprint is >= A trace columns.
 # The audit sweeps these to show the success base rate for each pair.
-net_thickness_sweep_samples = [5, 10, 20, 40]
+net_thickness_sweep_samples = [5, 10, 15, 20, 25, 40]
 min_footprint_sweep_traces = [1, 25, 100, 400]
-net_thickness_samples = 10            # v0.2: base rate 0.39 on the mirror volume (target ~20-50%)
+# v0.7 (2026-11-24): raised from 10 after the full-resolution audit. At H=10 nearly every trace that
+# hits Slope Valley succeeds (78%), so the test reduces to one boundary; at H=20 success among those
+# traces is 49% and the overall base rate 0.24 (below C=0.4: an uninformed model drills nothing).
+net_thickness_samples = 20
 min_footprint_traces = 25             # DECIDE
 # Simple payoff, normalised: drill if p_success > well_cost / success_value.
 success_value = 1.0
