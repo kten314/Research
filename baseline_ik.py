@@ -89,6 +89,57 @@ def correlated_gaussian(rng, shape2d, sigma_lat):
     return (g - g.mean()) / (g.std() + 1e-9)
 
 
+def load_attributes(adir, names):
+    """Attribute maps, NaNs filled from the nearest valid trace, standardized over the map."""
+    out = {}
+    for n in names:
+        m = np.load(Path(adir) / f"{n}.npy").astype(np.float64)
+        bad = ~np.isfinite(m)
+        if bad.any():
+            _, (ii, xx) = ndimage.distance_transform_edt(bad, return_indices=True)
+            m = m[ii, xx]
+        out[n] = (m - m.mean()) / (m.std() + 1e-12)
+    return out
+
+
+def drift_fit(X, v):
+    """Least squares with intercept; returns coefficients (intercept first)."""
+    A = np.column_stack([np.ones(len(v)), X]) if X.size else np.ones((len(v), 1))
+    return np.linalg.lstsq(A, v, rcond=None)[0]
+
+
+def drift_eval(beta, X):
+    return beta[0] + (X @ beta[1:] if X.size else 0.0)
+
+
+def loo_rk(xy, v, X, a, nugget):
+    """Leave-one-well-out squared error of regression kriging (drift refitted without the held-out well)."""
+    e = []
+    for j in range(len(xy)):
+        m = np.arange(len(xy)) != j
+        beta = drift_fit(X[m], v[m]); res = v[m] - drift_eval(beta, X[m])
+        pred = drift_eval(beta, X[j:j + 1]) + ok_weights(xy[m], xy[j:j + 1], a, nugget)[0] @ res
+        e.append((float(np.ravel(pred)[0]) - v[j]) ** 2)
+    return float(np.mean(e))
+
+
+def select_rk(xy, v, maps, candidates, ranges, nugget, max_terms):
+    """Pick (attribute subset, range) by leave-one-well-out; the empty subset is plain kriging."""
+    il, xl = xy[:, 0].astype(int), xy[:, 1].astype(int)
+    subsets = [()] + [(c,) for c in candidates]
+    if max_terms >= 2:
+        subsets += [(c1, c2) for i, c1 in enumerate(candidates) for c2 in candidates[i + 1:]]
+    table = {}
+    for sub in subsets:
+        if len(v) < len(sub) + 3:  # too few wells to fit this drift and still krige
+            continue
+        X = np.column_stack([maps[c][il, xl] for c in sub]) if sub else np.empty((len(v), 0))
+        for r in ranges:
+            table[(sub, r)] = loo_rk(xy, v, X, r, nugget)
+    best = min(table, key=table.get)
+    return best, {f"{'+'.join(k[0]) or 'none'}@{k[1]:g}": round(e, 3) for k, e in table.items()}
+
+
 def run_map_mode(a, xy, ind, shape, out, rng):
     """2.5D mapping, what a geoscientist does with wells only: krige net reservoir thickness and the
     depth (time) of the reservoir interval, simulate thickness as kriged mean + kriging std x a
@@ -98,19 +149,26 @@ def run_map_mode(a, xy, ind, shape, out, rng):
     t_w = ind.sum(1).astype(float)
     has = t_w > 0
     zc_w = np.array([np.nonzero(r)[0].mean() if r.any() else np.nan for r in ind])
-    cv_t = {r: loo_sq_err(xy, t_w, r, a.nugget) for r in a.ranges}
-    a_t = min(cv_t, key=cv_t.get)
-    if has.sum() >= 3:
-        cv_z = {r: loo_sq_err(xy[has], zc_w[has], r, a.nugget) for r in a.ranges}
-        a_z = min(cv_z, key=cv_z.get)
-    else:
-        cv_z, a_z = {}, max(a.ranges)
     ii, xx = np.meshgrid(np.arange(n_il), np.arange(n_xl), indexing="ij")
     tg = np.column_stack([ii.ravel(), xx.ravel()]).astype(float)
-    t_mean = (ok_weights(xy, tg, a_t, a.nugget) @ t_w).reshape(n_il, n_xl)
-    t_sd = np.sqrt(ok_variance(xy, tg, a_t, a.nugget, float(t_w.var()) or 1.0)).reshape(n_il, n_xl)
-    zc = ((ok_weights(xy[has], tg, a_z, a.nugget) @ zc_w[has]).reshape(n_il, n_xl) if has.sum() >= 1
-          else np.full((n_il, n_xl), nz / 2.0))
+    maps = load_attributes(a.attributes, sorted(set(a.thickness_attrs + a.depth_attrs))) if a.attributes else {}
+    # thickness: regression kriging on the chosen attributes (none = ordinary kriging)
+    (sub_t, a_t), cv_t = select_rk(xy, t_w, maps, a.thickness_attrs if maps else [], a.ranges, a.nugget, a.max_terms)
+    Xw = np.column_stack([maps[c][xy[:, 0].astype(int), xy[:, 1].astype(int)] for c in sub_t]) if sub_t else np.empty((len(t_w), 0))
+    beta_t = drift_fit(Xw, t_w); res_t = t_w - drift_eval(beta_t, Xw)
+    Xg = np.column_stack([maps[c].ravel() for c in sub_t]) if sub_t else np.empty((tg.shape[0], 0))
+    t_mean = (drift_eval(beta_t, Xg) + ok_weights(xy, tg, a_t, a.nugget) @ res_t).reshape(n_il, n_xl)
+    t_sd = np.sqrt(ok_variance(xy, tg, a_t, a.nugget, float(res_t.var()) or 1.0)).reshape(n_il, n_xl)
+    # depth of the reservoir interval, from wells that have reservoir
+    if has.sum() >= 3:
+        (sub_z, a_z), cv_z = select_rk(xy[has], zc_w[has], maps, a.depth_attrs if maps else [], a.ranges, a.nugget, a.max_terms)
+        Xwz = np.column_stack([maps[c][xy[has, 0].astype(int), xy[has, 1].astype(int)] for c in sub_z]) if sub_z else np.empty((int(has.sum()), 0))
+        beta_z = drift_fit(Xwz, zc_w[has]); res_z = zc_w[has] - drift_eval(beta_z, Xwz)
+        Xgz = np.column_stack([maps[c].ravel() for c in sub_z]) if sub_z else np.empty((tg.shape[0], 0))
+        zc = (drift_eval(beta_z, Xgz) + ok_weights(xy[has], tg, a_z, a.nugget) @ res_z).reshape(n_il, n_xl)
+    else:
+        sub_z, a_z, cv_z = (), max(a.ranges), {}
+        zc = np.full((n_il, n_xl), np.nanmean(zc_w) if has.any() else nz / 2.0)
     z = np.arange(nz, dtype=np.float32)[None, None, :]
     mean_res = np.zeros(shape, np.float32)
     for r in range(a.n_real):
@@ -118,8 +176,12 @@ def run_map_mode(a, xy, ind, shape, out, rng):
         real = (z >= (zc - t / 2)[..., None]) & (z < (zc + t / 2)[..., None])
         np.save(out / f"real_{r:03d}.npy", real.astype(np.uint8)); mean_res += real
     np.save(out / "prob.npy", (mean_res / a.n_real).astype(np.float16))
-    return {"method": "2.5D mapping: kriged net-reservoir thickness (mean + kriging std x correlated Gaussian field) "
-                      "and kriged reservoir depth; one contiguous interval per column",
+    uses = bool(sub_t or sub_z)
+    return {"method": ("2.5D mapping with seismic attributes as external drift (regression kriging)" if maps else
+                       "2.5D mapping: kriged net-reservoir thickness (mean + kriging std x correlated Gaussian field) "
+                       "and kriged reservoir depth; one contiguous interval per column"),
+            "uses_seismic": uses, "thickness_drift": list(sub_t), "depth_drift": list(sub_z),
+            "thickness_drift_coef": [float(b) for b in beta_t],
             "range_thickness": a_t, "range_depth": a_z, "loo_thickness_sq_err": cv_t, "loo_depth_sq_err": cv_z,
             "range_at_grid_edge": a_t in (min(a.ranges), max(a.ranges))}
 
@@ -158,6 +220,10 @@ def main():
     ap.add_argument("--sigma-z", type=float, default=2.0, help="vertical correlation of the P-field (samples)")
     ap.add_argument("--mode", choices=["voxel", "map"], default="voxel",
                     help="voxel: layer-wise indicator kriging + P-field; map: 2.5D thickness/depth mapping")
+    ap.add_argument("--attributes", help="folder of attribute maps (seismic_attributes.py); map mode only")
+    ap.add_argument("--thickness-attrs", nargs="+", default=["bright_samples", "rms"])
+    ap.add_argument("--depth-attrs", nargs="+", default=["bright_center_t", "envelope_peak_t"])
+    ap.add_argument("--max-terms", type=int, default=2, help="most attributes in one drift")
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--out", required=True)
     a = ap.parse_args()
     t0 = time.time()
@@ -174,10 +240,11 @@ def main():
 
     if a.mode == "map":
         info = run_map_mode(a, xy, ind, (n_il, n_xl, z1 - z0), out, np.random.default_rng([a.seed, a.fold]))
-        meta = info | {"uses_seismic": False, "n_wells": int(len(xy)), "n_real": a.n_real, "window": [z0, z1],
+        meta = info | {"n_wells": int(len(xy)), "n_real": a.n_real, "window": [z0, z1],
                        "fold": a.fold, "seed": a.seed, "runtime_s": round(time.time() - t0, 1)}
         (out / "meta.json").write_text(json.dumps(meta, indent=2))
-        print(f"[ik-map] fold {a.fold}: thickness range {info['range_thickness']}, depth range {info['range_depth']}, "
+        print(f"[ik-map] fold {a.fold}: thickness drift {info['thickness_drift'] or 'none'} range {info['range_thickness']}, "
+              f"depth drift {info['depth_drift'] or 'none'} range {info['range_depth']}, "
               f"{a.n_real} realizations in {meta['runtime_s']} s -> {out}")
         return
     cv = {r: loo_brier(xy, ind, r, a.nugget) for r in a.ranges}

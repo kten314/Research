@@ -43,7 +43,12 @@ SCENARIOS = {
     "faulted":  dict(n_faults=3, throw=(8, 20),  n_channels=4, sheet=True, noise=0.08, damage=0.5, gas=False),
     "pinchout": dict(n_faults=1, throw=(6, 12),  n_channels=2, sheet=True, noise=0.08, damage=0.3, gas=False),
     "noisy":    dict(n_faults=3, throw=(8, 20),  n_channels=4, sheet=True, noise=0.20, damage=0.7, gas=True),
+    # HELD-OUT test scenario, calibrated to Parihaka's statistics (realism_check.py): thick, well-resolved,
+    # moderately bright reservoir with a regional thickness trend. Never used to tune or select models.
+    "parihaka_like": dict(n_faults=2, throw=(8, 20), n_channels=4, sheet=True, noise=0.12, damage=0.4, gas=False,
+                          chan_thick=(18, 40), chan_width_scale=3.0, f_hz=35.0, sand_contrast=0.35, trend=1.0, H=20),
 }
+HELD_OUT = {"parihaka_like", "noisy"}  # scenarios reserved for final testing
 
 # facies: (impedance at top, compaction gradient per sample, porosity mean, porosity sd)
 ROCK = {MUD: (6.0, 0.006, 0.08, 0.02), CHAN: (5.4, 0.004, 0.24, 0.03),
@@ -77,16 +82,19 @@ def build(rng, n_il, n_xl, n_z, p):
     base_top = int(0.82 * n_z)
     facies[:, :, base_top:] = BASE
     chan_top, chan_bot = int(0.40 * n_z), int(0.62 * n_z)  # channel-bearing interval
+    # optional regional thickness trend (1 on one side, 0 on the other); deterministic, no extra draws
+    trend = np.clip(1 + p.get("trend", 0.0) * 1.5 * (1 - 2 * xl / n_xl), 0, 2) if p.get("trend") else 1.0
     channels = []
     for c in range(p["n_channels"]):
         x0 = rng.uniform(0.1, 0.9) * n_xl
         amp, wl = rng.uniform(5, 18), rng.uniform(40, 120)
         phase, width = rng.uniform(0, 2 * np.pi), rng.uniform(3, 7)
         z_c = rng.uniform(chan_top + 6, chan_bot - 6)
-        depth_c = rng.uniform(5, 11)
+        depth_c = rng.uniform(*p.get("chan_thick", (5, 11)))
+        width = width * p.get("chan_width_scale", 1.0)
         centre = x0 + amp * np.sin(2 * np.pi * il / wl + phase) + 0.15 * (il - n_il / 2) * rng.uniform(-1, 1)
         d = np.abs(xl - centre) / width                     # 0 at axis, 1 at bank
-        thick = depth_c * np.sqrt(np.clip(1 - d ** 2, 0, None))  # lens cross-section
+        thick = depth_c * np.sqrt(np.clip(1 - d ** 2, 0, None)) * trend  # lens cross-section
         inside = (k >= z_c - thick[..., None] * 0.3) & (k <= z_c + thick[..., None] * 0.7) & (thick[..., None] > 0.5)
         facies[inside & (facies == MUD)] = CHAN
         channels.append(dict(x0=float(x0), amp=float(amp), wavelength=float(wl), width=float(width),
@@ -96,7 +104,7 @@ def build(rng, n_il, n_xl, n_z, p):
         # wedge thinning from ~10 samples to 0 along a random azimuth: a stratigraphic pinch-out
         az = rng.uniform(0, 2 * np.pi)
         u = (np.cos(az) * (il - n_il / 2) + np.sin(az) * (xl - n_xl / 2)) / (0.5 * max(n_il, n_xl))
-        thick = np.clip(10 * (0.35 - u) / 0.9, 0, 10)    # pinches out ~1/3 of the way across
+        thick = np.clip(10 * (0.35 - u) / 0.9, 0, 10) * trend  # pinches out ~1/3 of the way across
         z_s = int(0.30 * n_z)
         inside = (k >= z_s) & (k < z_s + thick[..., None])
         facies[inside & (facies == MUD)] = SHEET
@@ -106,6 +114,8 @@ def build(rng, n_il, n_xl, n_z, p):
     porosity = np.empty(facies.shape, np.float32)
     imp = np.empty(facies.shape, np.float32)
     for f, (i0, g, pm, ps) in ROCK.items():
+        if f in (CHAN, SHEET) and "sand_contrast" in p:  # weaker sand/mud impedance contrast
+            i0 = ROCK[MUD][0] + p["sand_contrast"] * (i0 - ROCK[MUD][0])
         m = facies == f
         porosity[m] = np.clip(pm + ps * rng.standard_normal(m.sum()), 0.0, 0.4)
         imp[m] = i0 + g * np.broadcast_to(k, facies.shape)[m]
@@ -150,7 +160,7 @@ def build(rng, n_il, n_xl, n_z, p):
 
     # --- seismic ---------------------------------------------------------------------------------
     refl = np.diff(np.log(np.maximum(imp, 1e-3)), axis=2, prepend=np.log(np.maximum(imp[..., :1], 1e-3))) / 2
-    w = ricker(25.0, 0.004)
+    w = ricker(p.get("f_hz", 25.0), 0.004)
     seis = fftconvolve(refl, w[None, None, :], mode="same").astype(np.float32)
     quality = np.ones((n_il, n_xl), np.float32)
     if p["damage"] > 0 and p["n_faults"] > 0:
@@ -176,7 +186,7 @@ def build(rng, n_il, n_xl, n_z, p):
     return facies, porosity, seis, block, zone, quality, meta
 
 
-def audit_config(base_toml: str, n_z: int, fold_plus_throw: float) -> str:
+def audit_config(base_toml: str, n_z: int, fold_plus_throw: float, H: int = 10) -> str:
     """Copy of phase1.toml retargeted to the synthetic classes and reservoir."""
     out, section = [], None
     for line in base_toml.splitlines():
@@ -190,7 +200,7 @@ def audit_config(base_toml: str, n_z: int, fold_plus_throw: float) -> str:
         if section == "[decision]" and s.startswith("candidate_spacing_traces"):
             line = "candidate_spacing_traces = 10    # synthetic volumes are smaller than Parihaka"
         if section == "[decision]" and s.startswith("net_thickness_samples"):
-            line = "net_thickness_samples = 10       # synthetic channels are thinner than Parihaka's (H=20 there)"
+            line = f"net_thickness_samples = {H}       # per scenario (thin synthetic channels: 10; parihaka_like: 20)"
         if section == "[holdout]" and s.startswith("buffer_traces"):
             line = "buffer_traces = 8                # scaled to the synthetic block size"
         out.append(line)
@@ -224,7 +234,7 @@ def main():
         meta.update(scenario=a.scenario, params=p, seed=[a.seed, r], shape_il_xl_z=a.shape)
         (d / "meta.json").write_text(json.dumps(meta, indent=2))
         if base_toml:
-            (d / "audit.toml").write_text(audit_config(base_toml, a.shape[2], 0))
+            (d / "audit.toml").write_text(audit_config(base_toml, a.shape[2], 0, p.get("H", 10)))
         res = np.isin(facies, [CHAN, SHEET])
         print(f"[synth] {d}: reservoir {res.mean():.3%} of voxels, {len(meta['faults'])} faults, "
               f"{len(np.unique(block))} fault compartments, imaging quality min {quality.min():.2f}")

@@ -12,7 +12,9 @@ project doc `claude/decision-spec.md`; `phase1.toml` holds that spec's parameter
 | `wells.py` | Pseudo-wells for one fold, only outside its test blocks + buffer; `random` or `cross_fault` placement |
 | `scoring.py` | Grades a model (realizations or probability cube) on one fold: Brier, ECE, AUC, top-k, regret at C, voxel metrics, thesis test; scores prior / nearest-well / oracle references alongside |
 | `pool_scores.py` | Pools scoring runs across folds and realizations for the thesis test |
-| `baseline_ik.py` | Distance-only benchmark: indicator kriging from wells (range by leave-one-well-out) + P-field simulation |
+| `baseline_ik.py` | Wells-only benchmark (`--mode map`, official; `--mode voxel` for comparison) and the seismic-conditioned baseline (`--mode map --attributes DIR`: regression kriging with seismic attributes, chosen per fold by leave-one-well-out) |
+| `seismic_attributes.py` | Attribute maps over the window (RMS, bright-sample count, bright-sample centre time, envelope-peak time); numpy only, chunked |
+| `realism_check.py` | Same statistics on synthetic and real volumes, to measure the synthetic-to-real gap |
 | `experiments/*.sh` | Reproducible experiment drivers (synthetic ensemble, Parihaka folds) |
 | `tests/make_synthetic.py` | Small synthetic stand-ins used to test the above |
 
@@ -76,7 +78,10 @@ python parihaka_audit.py --seismic synth/faulted_r000/seismic.npy --labels synth
     --config synth/faulted_r000/audit.toml --out synth/faulted_r000/audit
 ```
 Scenarios: `easy` (no faults), `faulted` (3 normal faults, 8-20 samples throw), `pinchout` (1 fault, sheet-sand
-wedge thinning below tuning), `noisy` (faults + strong noise, fault-zone imaging damage, a gas-cloud dim zone).
+wedge thinning below tuning), `noisy` (faults + strong noise, fault-zone imaging damage, a gas-cloud dim zone),
+`parihaka_like` (thick, well-resolved, moderately bright reservoir with a regional trend, 35 Hz; H = 20).
+**`noisy` and `parihaka_like` are held out**: never used to tune or select models, only for final tests.
+The generator is version-tagged in git (`synth-gen-v1`); a change needs a new tag and a re-run of every result.
 Each realization folder holds `seismic.npy`, `labels.npy` (0 mudstone, 1 channel sand, 2 sheet sand,
 3 basement), `porosity.npy`, `fault_block.npy` (fault compartment id), `fault_zone.npy`,
 `imaging_quality.npy`, `meta.json` (all geometry) and `audit.toml` (ready for `parihaka_audit.py`).
@@ -91,7 +96,8 @@ python wells.py --labels $d/labels.npy --config $d/audit.toml --split $d/audit/s
 python scoring.py --labels $d/labels.npy --config $d/audit.toml --split $d/audit/split.json --fold 0 \
     --wells $d/wells_f0.npz --fault-block $d/fault_block.npy --quality $d/imaging_quality.npy \
     --realizations my_realizations.npy --name my_model --out scores/my_model_r000_f0
-python pool_scores.py --runs scores/my_model_* --model my_model --out scores/my_model_pooled
+python pool_scores.py --runs scores/my_model_* --model my_model --out scores/my_model_pooled \
+    --ref-runs scores/ik_map_* --ref-model ik_map     # paired comparison against the map benchmark
 ```
 Hand in **realizations** whenever possible: P(success) is then computed with the full rule
 (thickness + connectivity). A probability cube is scored assuming independent voxels, without
@@ -100,7 +106,7 @@ they cancel location effects; the thesis predicts negative fault and imaging coe
 
 ## 6. Baselines
 ```bash
-bash experiments/baseline_ik_synthetic.sh runs/ik_synthetic 3 16      # ~7 min: 4 scenarios x 3 volumes x 4 folds
+MODE=map bash experiments/baseline_ik_synthetic.sh runs/ik_synthetic 3 16   # ~7 min; MODE=mapseis / voxel for the others
 bash experiments/baseline_ik_parihaka.sh data/parihaka_full/parihaka_labels_train.npz audit_parihaka_full \
      runs/ik_parihaka 15 16                                          # 4 folds of the frozen split, 15 wells each
 ```

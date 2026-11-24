@@ -1,0 +1,51 @@
+{
+  "name": "parihaka",
+  "shape_il_xl": [
+    782,
+    590
+  ],
+  "window": [
+    320,
+    600
+  ],
+  "H": 20,
+  "reservoir_fraction": 0.03575453762934798,
+  "traces_with_reservoir": 0.4935541202479518,
+  "thickness_p10_p50_p90": [
+    6.0,
+    19.0,
+    37.0
+  ],
+  "base_rate_H": 0.23804672937708612,
+  "base_rate_H_among_traces_with_reservoir": 0.4823113000404012,
+  "dominant_freq_hz": 34.82142857142857,
+  "reservoir_rms_contrast": 1.5397337908434046,
+  "lateral_corr_len_traces": [
+    782,
+    151
+  ],
+  "lateral_corr_len_fraction_of_width": [
+    1.0,
+    0.256
+  ],
+  "lineament_p90_fraction_in_res": 0.05779567531486589,
+  "attribute_vs_thickness_r": {
+    "bright_samples": {
+      "overall": 0.6,
+      "local": 0.16
+    },
+    "rms": {
+      "overall": 0.57,
+      "local": 0.17
+    },
+    "bright_center_t": {
+      "overall": 0.2,
+      "local": -0.06
+    },
+    "envelope_peak_t": {
+      "overall": 0.18,
+      "local": -0.06
+    }
+  },
+  "attribute_vs_thickness_note": "from audit_parihaka_full maps; local = after removing 64x64-trace block means"
+}
