@@ -1,0 +1,11 @@
+# large data and generated binaries (re-creatable from the README steps)
+data/
+*.npy
+*.npz
+*.tar
+*.zip
+synth/
+# OS / Python clutter
+.DS_Store
+__pycache__/
+*.pyc

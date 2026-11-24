@@ -1,0 +1,6 @@
+numpy
+scipy
+matplotlib
+lasio
+huggingface_hub
+# segyio  # only for SEG-Y input

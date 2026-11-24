@@ -1,0 +1,20 @@
+well,files,GR,RHOB,NPHI,DT,PHI,VSH,SW,PERM,TVD,SANDFLAG,truth_label_ready,net_method,interval,net_md,ntg,net_tvd,tvd_source,in_tops_file,source_file
+15/9-19A,1,,,,,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,86.1,0.877,77.6,picks,yes,15_9-19 A/CPI/15_9-19_A_CPI.las
+15/9-19BT2,2,,,,,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,127.4,0.892,112.2,picks,yes,15_9-19 B&BT2/CPI/15_9-19_BT2_CPI.las
+15/9-19SR,1,,,,x,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,23.2,0.974,17.8,picks,yes,15_9-19 S&SR/CPI/15_9-19_SR_CPI.las
+15/9-F-1,2,x,x,x,x,x,x,x,x,,x,yes,target absent (picks),target absent,0.0,0.0,0.0,picks,yes,15_9-F-1/WLC_PETRO_COMPUTED_INPUT_1.LAS
+15/9-F-11,1,x,,,,,,,,,,no,,,,,,,yes,
+15/9-F-11A,2,x,x,x,x,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,92.6,0.861,70.9,picks,yes,15_9-F-11 A/WLC_PETRO_COMPUTED_OUTPUT_1.LAS
+15/9-F-11B,2,x,x,x,,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,448.8,0.646,192.7,picks,yes,15_9-F-11 B/WLC_PETRO_COMPUTED_OUTPUT_1.LAS
+15/9-F-11T2,2,x,x,x,x,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,84.4,0.808,81.9,picks,yes,15_9-F-11 T2/WLC_PETRO_COMPUTED_OUTPUT_1.LAS
+15/9-F-12,3,x,x,x,x,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,129.5,0.839,76.6,picks,yes,15_9-F-12/WLC_PETRO_COMPUTED_INPUT_1.LAS
+15/9-F-14,4,x,,,,,,,x,,,partial,GR-index only,tops,50.7,0.281,16.3,picks,yes,15_9-F-14/WL_RAW_BHPR-GR-MECH_MWD_3.LAS
+15/9-F-15A,3,x,,,,,,,x,,,partial,GR-index only,tops,23.0,0.674,15.1,picks,yes,15_9-F-15 A/WLC_RAW_BHPR-GR-MECH_MWD_1.LAS
+15/9-F-15B,2,x,,,,,,,x,,,partial,GR-index only,tops,2.1,0.7,1.4,picks,yes,15_9-F-15 B/WL_RAW_BHPR-GR-MECH_MWD_1.LAS
+15/9-F-15C,3,x,,,,,,,x,x,,partial,GR-index only,tops,22.9,0.909,21.1,log,yes,15_9-F-15 C/WL_RAW_BHPR-GR-MECH_MWD_1.LAS
+15/9-F-15D,2,x,x,x,,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,889.3,0.747,225.7,picks,yes,15_9-F-15 D/WLC_PETRO_COMPUTED_OUTPUT_1.LAS
+15/9-F-1A,2,x,x,x,x,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,101.3,0.454,70.1,picks,yes,15_9-F-1 A/WLC_PETRO_COMPUTED_OUTPUT_1.LAS
+15/9-F-1B,2,x,x,x,x,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,53.3,0.905,52.4,picks,yes,15_9-F-1 B/WLC_PETRO_COMPUTED_OUTPUT_1.LAS
+15/9-F-1C,2,x,x,x,,x,x,x,x,,x,yes,SAND_FLAG (Equinor),tops,310.7,0.731,75.2,picks,yes,15_9-F-1 C/WLC_PETRO_COMPUTED_OUTPUT_1.LAS
+15/9-F-4,10,x,x,,,x,x,x,x,x,,partial,VCL+PHIT (other basis),tops,170.1,0.976,99.9,picks,yes,15_9-F-4/Run5_EcoScope_Processed_Data/Volve_15_9_F_4_LWD_Run5_EcoScope_EcoView_CRC_Interpretation_Customer.las
+15/9-F-5,4,x,,,,,,,x,,,partial,GR-index only,tops,82.8,0.861,49.6,picks,yes,15_9-F-5/WLC_RAW_BHPR-GR-MECH_MWD_1.LAS

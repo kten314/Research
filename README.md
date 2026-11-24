@@ -1,0 +1,96 @@
+# Phase 1 data audit
+
+Code for Phase 1 of the geology-aware uncertainty project. The decision it serves is in the
+project doc `claude/decision-spec.md`; `phase1.toml` holds that spec's parameters.
+
+| Script | Answers |
+|---|---|
+| `parihaka_audit.py` | Shape/axis/label sanity, amplitude health, facies by depth (→ evaluation window), sand-prone thickness (→ H), connected-body success base rates for an (H, A) sweep, coherence-based discontinuity map, frozen 4×4 block holdout with buffers and balanced folds |
+| `volve_audit.py` | LAS inventory, curve-family coverage per well, which wells can serve as net-reservoir truth, net thickness / N/G in the Hugin Fm. |
+| `wells_in_survey.py` | Which NZP&M open-file wells fall inside or near the Parihaka outline |
+| `synthetic_lab.py` | Phase 2 truth lab: 3D geology with known faults, channels and a pinch-out, forward-modelled seismic, exact truth volumes |
+| `tests/make_synthetic.py` | Small synthetic stand-ins used to test the above |
+
+## Quick start (Parihaka)
+```bash
+cd phase1
+python3 -m pip install -r requirements.txt
+python3 run_audit.py          # downloads ~2.3 GB once, then runs the audit
+```
+Or open `run_audit.py` in IDLE and press F5 (it offers to install missing packages).
+On Kaggle/Colab use `parihaka_audit.ipynb`. Results land in `audit_parihaka/` and `audit_parihaka.zip`.
+
+## Setup
+```bash
+pip install numpy scipy matplotlib lasio      # + segyio for SEG-Y input
+```
+Python ≥ 3.11 (uses `tomllib`).
+
+## 1. Parihaka
+Get the seismic + Chevron label volumes (SEG 2020 ML workshop release; also on Mendeley Data,
+doi 10.17632/gnvyh3msrj.1, CC BY 4.0 per that record — labels CC BY-SA 4.0 per the SEG page).
+```bash
+python parihaka_audit.py --seismic data_train.npz --labels labels_train.npz \
+    --config phase1.toml --out audit_parihaka
+```
+- `.npz` with several arrays: add `--seismic-key data --labels-key labels` (names as stored).
+- Memory: about 6–7 GB peak at full resolution; `--cc-stride 2` cuts the connectivity step ~4×.
+  Runtime: a couple of minutes on a laptop.
+- **First thing to check:** the "Check these first" section. `axis_order = "auto"` assumes the
+  longest axis is time; confirm on a section, then set it explicitly in `phase1.toml`.
+
+Outputs in `audit_parihaka/`: `report.md`, `audit.json`, `blocks.csv`, `split.json` (frozen split +
+hash), `class_profile.png`, `sand_map.png`, `discontinuity_map.png`, `base_rate.png`, and the
+per-trace maps as `.npy`.
+
+**Then decide** (and write back into `phase1.toml` and the spec): `eval_window_samples` from
+`class_profile.png`; `net_thickness_samples` (H) and `min_footprint_traces` (A) from the base-rate
+table so the base rate is ~0.2–0.5; `well_cost`. Re-run once so `split.json` reflects the final values.
+
+## 2. Volve
+Download the well-log folder from Equinor's Volve data village (Equinor Open Data Licence: research
+use is fine, no resale). A formation-tops CSV makes the numbers meaningful (Hugin interval only):
+```bash
+python volve_audit.py --las-dir Volve/Well_logs --tops volve_tops.csv \
+    --tops-well-col Well --tops-surface-col Surface --tops-md-col MD --out audit_volve
+```
+Surface names must match `target_top` / `target_base` in `phase1.toml`. Without `--tops` the
+report warns and uses whole-log intervals. Only LAS is read; DLIS files are counted and listed.
+
+## 3. NZP&M wells near Parihaka (manual + script)
+1. On the NZP&M geodata portal, export wells in the area (name, x, y in NZTM2000) → `nzpam_wells.csv`
+   with columns `well,x,y`.
+2. Take the survey corner coordinates from the Parihaka acquisition/processing report (PR3460)
+   → `parihaka_outline.csv` with columns `x,y`.
+3. `python wells_in_survey.py --wells nzpam_wells.csv --outline parihaka_outline.csv --margin 2000`
+
+## 4. Synthetic truth lab (Phase 2)
+```bash
+python synthetic_lab.py --out synth --n 4 --scenario faulted --seed 1   # ~4 s per 160x160x256 volume
+python parihaka_audit.py --seismic synth/faulted_r000/seismic.npy --labels synth/faulted_r000/labels.npy \
+    --config synth/faulted_r000/audit.toml --out synth/faulted_r000/audit
+```
+Scenarios: `easy` (no faults), `faulted` (3 normal faults, 8-20 samples throw), `pinchout` (1 fault, sheet-sand
+wedge thinning below tuning), `noisy` (faults + strong noise, fault-zone imaging damage, a gas-cloud dim zone).
+Each realization folder holds `seismic.npy`, `labels.npy` (0 mudstone, 1 channel sand, 2 sheet sand,
+3 basement), `porosity.npy`, `fault_block.npy` (fault compartment id), `fault_zone.npy`,
+`imaging_quality.npy`, `meta.json` (all geometry) and `audit.toml` (ready for `parihaka_audit.py`).
+Geometry assumes 1 time sample (4 ms) = 0.4 trace spacings, so fault dips are realistic (55-75 deg).
+
+## Tests
+```bash
+python tests/make_synthetic.py /tmp/syn
+python parihaka_audit.py --seismic /tmp/syn/seismic.npy --labels /tmp/syn/labels.npy --out /tmp/syn/ap
+python volve_audit.py --las-dir /tmp/syn/volve_las --tops /tmp/syn/tops.csv --out /tmp/syn/av
+```
+The synthetic volume has one normal fault, two channels, a canyon and an MTD; the audit should flag
+the fault-crossed blocks as high-discontinuity. (It is too small for the default 32-trace buffer and
+will say so; that warning is expected.)
+
+## Known limits
+- Fault flags use `lineament_map`: the 95th percentile over depth of local coherence contrast. On synthetic
+  volumes with known faults it separates fault columns with AUC ~0.7-0.8 (the depth-mean map scored 0.23).
+  It is still a proxy, not a fault interpretation, and it is relative: a fault-free volume still flags its
+  top quarter of blocks. Leave-fault-block-out waits for real fault picks (or uses `fault_block.npy` on synthetic data).
+- Connected-body footprints under `--cc-stride > 1` are approximate.
+- GR-only Volve wells use a whole-log GR index with no porosity cutoff: marked "partial".
