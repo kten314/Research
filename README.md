@@ -9,6 +9,9 @@ project doc `claude/decision-spec.md`; `phase1.toml` holds that spec's parameter
 | `volve_audit.py` | LAS inventory, curve-family coverage per well, which wells can serve as net-reservoir truth, net thickness / N/G in the Hugin Fm. |
 | `wells_in_survey.py` | Which NZP&M open-file wells fall inside or near the Parihaka outline |
 | `synthetic_lab.py` | Phase 2 truth lab: 3D geology with known faults, channels and a pinch-out, forward-modelled seismic, exact truth volumes |
+| `wells.py` | Pseudo-wells for one fold, only outside its test blocks + buffer; `random` or `cross_fault` placement |
+| `scoring.py` | Grades a model (realizations or probability cube) on one fold: Brier, ECE, AUC, top-k, regret at C, voxel metrics, thesis test; scores prior / nearest-well / oracle references alongside |
+| `pool_scores.py` | Pools scoring runs across folds and realizations for the thesis test |
 | `tests/make_synthetic.py` | Small synthetic stand-ins used to test the above |
 
 ## Quick start (Parihaka)
@@ -76,6 +79,22 @@ Each realization folder holds `seismic.npy`, `labels.npy` (0 mudstone, 1 channel
 3 basement), `porosity.npy`, `fault_block.npy` (fault compartment id), `fault_zone.npy`,
 `imaging_quality.npy`, `meta.json` (all geometry) and `audit.toml` (ready for `parihaka_audit.py`).
 Geometry assumes 1 time sample (4 ms) = 0.4 trace spacings, so fault dips are realistic (55-75 deg).
+
+## 5. Conditioning wells and scoring
+```bash
+d=synth/faulted_r000
+python wells.py --labels $d/labels.npy --config $d/audit.toml --split $d/audit/split.json --fold 0 \
+    --n 16 --mode cross_fault --fault-block $d/fault_block.npy --porosity $d/porosity.npy --out $d/wells_f0.npz
+# ... your model writes realizations (R, il, xl, z) or a probability cube (il, xl, z) ...
+python scoring.py --labels $d/labels.npy --config $d/audit.toml --split $d/audit/split.json --fold 0 \
+    --wells $d/wells_f0.npz --fault-block $d/fault_block.npy --quality $d/imaging_quality.npy \
+    --realizations my_realizations.npy --name my_model --out scores/my_model_r000_f0
+python pool_scores.py --runs scores/my_model_* --model my_model --out scores/my_model_pooled
+```
+Hand in **realizations** whenever possible: P(success) is then computed with the full rule
+(thickness + connectivity). A probability cube is scored assuming independent voxels, without
+connectivity, and the report says so. In the thesis test, read the `<model> minus nearest` rows:
+they cancel location effects; the thesis predicts negative fault and imaging coefficients there.
 
 ## Tests
 ```bash
