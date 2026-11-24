@@ -16,7 +16,8 @@ import numpy as np
 
 from scoring import score, thesis_regression
 
-COVARS = ["log_distance_to_nearest_well", "fault_between_candidate_and_nearest_well", "imaging_damage"]
+COVARS = ["log_distance_to_nearest_well", "fault_between_candidate_and_nearest_well",
+          "lineament_between_candidate_and_nearest_well", "imaging_damage"]
 
 
 def main():

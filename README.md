@@ -12,6 +12,8 @@ project doc `claude/decision-spec.md`; `phase1.toml` holds that spec's parameter
 | `wells.py` | Pseudo-wells for one fold, only outside its test blocks + buffer; `random` or `cross_fault` placement |
 | `scoring.py` | Grades a model (realizations or probability cube) on one fold: Brier, ECE, AUC, top-k, regret at C, voxel metrics, thesis test; scores prior / nearest-well / oracle references alongside |
 | `pool_scores.py` | Pools scoring runs across folds and realizations for the thesis test |
+| `baseline_ik.py` | Distance-only benchmark: indicator kriging from wells (range by leave-one-well-out) + P-field simulation |
+| `experiments/*.sh` | Reproducible experiment drivers (synthetic ensemble, Parihaka folds) |
 | `tests/make_synthetic.py` | Small synthetic stand-ins used to test the above |
 
 ## Quick start (Parihaka)
@@ -95,6 +97,16 @@ Hand in **realizations** whenever possible: P(success) is then computed with the
 (thickness + connectivity). A probability cube is scored assuming independent voxels, without
 connectivity, and the report says so. In the thesis test, read the `<model> minus nearest` rows:
 they cancel location effects; the thesis predicts negative fault and imaging coefficients there.
+
+## 6. Baselines
+```bash
+bash experiments/baseline_ik_synthetic.sh runs/ik_synthetic 3 16      # ~7 min: 4 scenarios x 3 volumes x 4 folds
+bash experiments/baseline_ik_parihaka.sh data/parihaka_full/parihaka_labels_train.npz audit_parihaka_full \
+     runs/ik_parihaka 15 16                                          # 4 folds of the frozen split, 15 wells each
+```
+Results pool into `runs/.../pooled_*/report.md`. Realizations are deleted after scoring (large, re-creatable).
+`scoring.py --lineament audit_parihaka_full/lineament_map.npy` adds the Parihaka fault proxy: whether the
+straight path from a candidate to its nearest well crosses >= 3 high-lineament traces.
 
 ## Tests
 ```bash

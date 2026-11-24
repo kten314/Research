@@ -145,7 +145,13 @@ def main():
     g.add_argument("--realizations"); g.add_argument("--prob")
     ap.add_argument("--realizations-are-labels", action="store_true",
                     help="realizations hold facies codes; map them with the config's reservoir classes")
+    ap.add_argument("--window-only", action="store_true",
+                    help="--prob / --realizations arrays are already cropped to the evaluation window, in (il, xl, z) order")
     ap.add_argument("--fault-block"); ap.add_argument("--quality")
+    ap.add_argument("--lineament", help="lineament_map.npy from the audit: adds a 'lineament between candidate and "
+                                         "nearest well' covariate (for volumes without fault truth, e.g. Parihaka)")
+    ap.add_argument("--lineament-crossings", type=int, default=3,
+                    help="high-lineament traces (> 90th percentile) a path must cross to count")
     ap.add_argument("--nearest-length", type=float, default=30.0, help="traces, e-folding of the 'nearest' reference")
     ap.add_argument("--name", default="model"); ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -176,19 +182,20 @@ def main():
     p_model = None
     if a.realizations:
         rp = Path(a.realizations)
-        vols = [np.load(f, mmap_mode="r") for f in sorted(rp.glob("*.npy"))] if rp.is_dir() else list(np.load(rp, mmap_mode="r"))
+        files = sorted(f for f in rp.glob("*.npy") if f.name != "prob.npy") if rp.is_dir() else None
+        vols = [np.load(f, mmap_mode="r") for f in files] if files is not None else list(np.load(rp, mmap_mode="r"))
         hits = np.zeros(ci.size)
         mean_res = np.zeros((n_il, n_xl, z1 - z0), np.float32)
         for v in vols:
-            v = to_il_xl_z(np.asarray(v), order, [])
-            r = lut[np.asarray(v[:, :, z0:z1]).astype(np.int64)] if a.realizations_are_labels else np.asarray(v[:, :, z0:z1]) > 0.5
+            v = np.asarray(v) if a.window_only else to_il_xl_z(np.asarray(v), order, [])[:, :, z0:z1]
+            r = lut[v.astype(np.int64)] if a.realizations_are_labels else v > 0.5
             hits += success_counts(r, H, A)[ci, cx] >= H
             mean_res += r
         p_model = hits / len(vols); mean_res /= len(vols)
         method = f"realizations (n={len(vols)}), full success rule incl. connectivity"
     elif a.prob:
-        pc = to_il_xl_z(load_array(a.prob), order, [])
-        mean_res = np.asarray(pc[:, :, z0:z1], np.float32)
+        pc = load_array(a.prob)
+        mean_res = np.asarray(pc if a.window_only else to_il_xl_z(pc, order, [])[:, :, z0:z1], np.float32)
         p_model = p_count_at_least(mean_res[ci, cx].astype(np.float64), H)
         method = "probability cube: P(count >= H) assuming independent voxels, connectivity ignored"
 
@@ -230,6 +237,15 @@ def main():
     if a.quality:
         q = np.load(a.quality)
         covars["imaging_damage"] = 1 - q[ci, cx]
+    if a.lineament:
+        lin = np.load(a.lineament); hi = lin > np.percentile(lin, 90)
+        n_cross = np.empty(ci.size)
+        for n in range(ci.size):
+            i1, x1, i2, x2 = ci[n], cx[n], wi[nn[n]], wx[nn[n]]
+            L = int(np.ceil(max(abs(i2 - i1), abs(x2 - x1)))) + 1
+            t = np.linspace(0, 1, L)
+            n_cross[n] = hi[np.rint(i1 + t * (i2 - i1)).astype(int), np.rint(x1 + t * (x2 - x1)).astype(int)].sum()
+        covars["lineament_between_candidate_and_nearest_well"] = (n_cross >= a.lineament_crossings).astype(float)
     groups = block_id_map(split, (n_il, n_xl))[ci, cx]
     thesis = {}
     for k in ([a.name] if p_model is not None else []) + ["nearest"]:
