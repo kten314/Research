@@ -24,6 +24,14 @@
 #    4 members); you can close the tab. Outputs appear under the version's *Output* tab as
 #    `unet_out/` — download `unet_out.zip`.
 #
+# **How to run on Google Colab** (if Kaggle's GPU queue is stuck)
+# 1. In Google Drive, make a folder **`phase1_colab`** in *My Drive* and upload the same three files into it:
+#    `parihaka_data_train.npz`, `parihaka_labels_train.npz`, `phase1_kaggle.zip` (leave the zip zipped).
+# 2. Open this notebook in Colab (*File → Upload notebook*), then *Runtime → Change runtime type → T4 GPU*.
+# 3. *Runtime → Run all*, and allow Drive access when asked. Keep the tab open (the free tier stops when it is
+#    closed or left idle too long). Models and scores are saved to `phase1_colab/unet_out` on Drive as they
+#    finish, so if Colab disconnects, just *Run all* again: finished members and folds are skipped.
+#
 # Quick check first? Set `FOLDS = [3]` and `STEPS = 300` in the settings cell and run interactively.
 
 # %%
@@ -50,15 +58,30 @@ if SMOKE:
 
 # %%
 # ---------------------------------------------------------------- locate inputs
-import glob, json, shutil, subprocess, sys, time, zipfile
+import glob, json, shutil, subprocess, sys, time, zipfile  # noqa: E401
 from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
 INPUT = Path(os.environ.get("PHASE1_INPUT", "/kaggle/input"))
 WORK = Path(os.environ.get("PHASE1_WORK", "/kaggle/working"))
-OUT = WORK / "unet_out"; OUT.mkdir(parents=True, exist_ok=True)
 TMP = Path(os.environ.get("PHASE1_TMP", "/tmp/phase1_real"))
+UNZIP = WORK / "bundle"
+IN_COLAB = "google.colab" in sys.modules
+if IN_COLAB:
+    from google.colab import drive
+    drive.mount("/content/drive")
+    DRIVE_DIR = Path("/content/drive/MyDrive/phase1_colab")
+    if not DRIVE_DIR.is_dir():
+        raise FileNotFoundError("Make a folder 'phase1_colab' in My Drive with the three input files")
+    INPUT = Path("/content/input"); INPUT.mkdir(exist_ok=True)
+    for f in DRIVE_DIR.iterdir():   # local copies: reading 1.7 GB straight from Drive is slow
+        if f.is_file() and (f.suffix == ".npz" or f.name == "phase1_kaggle.zip"):
+            dst = INPUT / f.name
+            if not dst.exists() or dst.stat().st_size != f.stat().st_size:
+                print("copying", f.name, "from Drive ..."); shutil.copy(f, dst)
+    WORK, UNZIP, TMP = DRIVE_DIR, Path("/content/bundle"), Path("/content/phase1_real")
+OUT = WORK / "unet_out"; OUT.mkdir(parents=True, exist_ok=True)
 
 def find(pattern, required=True):
     hits = sorted(p for p in INPUT.rglob(pattern) if "__MACOSX" not in p.parts)
@@ -70,8 +93,8 @@ def find(pattern, required=True):
 code_hits = [p.parent for p in find("scoring.py", required=False)]
 if not code_hits:
     zp = find("phase1_kaggle.zip")[0]
-    zipfile.ZipFile(zp).extractall(WORK / "bundle")
-    code_hits = [p.parent for p in (WORK / "bundle").rglob("scoring.py")]
+    zipfile.ZipFile(zp).extractall(UNZIP)
+    code_hits = [p.parent for p in UNZIP.rglob("scoring.py")]
 CODE = code_hits[0]
 BUNDLE = CODE  # split, lineament, wells and benchmark scores sit next to the code
 sys.path.insert(0, str(CODE))
@@ -262,6 +285,9 @@ def run_scoring(fold, tag, wells_path, cache):
 (OUT / "models").mkdir(exist_ok=True)
 log = open(OUT / "train_log.txt", "a")
 for fold in FOLDS:
+    done = [OUT / "scores" / f"unet_{tag}_f{fold}" / "scores.json" for tag in well_sets(fold)]
+    if done and all(d.exists() for d in done):
+        print(f"fold {fold}: already scored, skipping"); continue
     vfold = (fold + 1) % split.get("n_folds", 4)
     test, keep_test = fold_masks(split, fold, (n_il, n_xl))
     vblocks = sorted((b for b in split["blocks"] if b["fold"] == vfold),
