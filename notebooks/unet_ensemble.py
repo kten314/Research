@@ -52,10 +52,12 @@ N_VAL_PATCH  = 24
 R_PER_MEMBER = 8              # realizations per member -> N_MEMBERS * R_PER_MEMBER in total
 PFIELD_SIGMA = 8.0            # lateral correlation (traces) of the realization thresholds
 SEED         = 20261124
+CONDITION_ON_WELLS = False    # True: also feed kriged well maps (from the 300 pseudo-wells) as input channels
+COND_WELLS, COND_RANGE, COND_NUGGET = 300, 3200.0, 0.05   # well set, kriging range (traces), nugget for those maps
 SMOKE = os.environ.get("PHASE1_SMOKE") == "1"   # tiny CPU run used to test this notebook
 if SMOKE:
     FOLDS, N_MEMBERS, STEPS, BATCH, PATCH, INFER_PATCH, BASE_CH = [0], 2, 6, 2, 32, 64, 4
-    VAL_EVERY, N_VAL_PATCH, R_PER_MEMBER = 3, 2, 2
+    VAL_EVERY, N_VAL_PATCH, R_PER_MEMBER, COND_WELLS = 3, 2, 2, 15
 
 # %%
 # ---------------------------------------------------------------- locate inputs
@@ -104,7 +106,8 @@ if IN_COLAB:
             raise RuntimeError(f"{name}: got {got} bytes, expected {size}. Run this cell again.")
         print(f"  done in {time.time() - t1:.0f} s")
     UNZIP, TMP = Path("/content/bundle"), Path("/content/phase1_real")
-OUT = WORK / "unet_out"; OUT.mkdir(parents=True, exist_ok=True)
+NAME = "unetc" if CONDITION_ON_WELLS else "unet"    # model name in every score table
+OUT = WORK / f"{NAME}_out"; OUT.mkdir(parents=True, exist_ok=True)
 
 def find(pattern, required=True):
     hits = sorted(p for p in INPUT.rglob(pattern) if "__MACOSX" not in p.parts)
@@ -132,7 +135,7 @@ import tomllib
 from parihaka_audit import load_array, to_il_xl_z
 from wells import fold_masks
 from scoring import reservoir_lut
-from baseline_ik import correlated_uniform
+from baseline_ik import correlated_uniform, ok_weights, ok_variance
 
 cfg = tomllib.loads(CFG_PATH.read_text())
 split = json.loads(SPLIT_PATH.read_text())
@@ -198,10 +201,39 @@ class UNet3D(nn.Module):
             x = self.d[i](torch.cat([self.up[i](x), skips[i]], 1))
         return self.head(x)
 
-def to_input(sp):  # (B, il, xl, L) float16 numpy -> (B, 2, il, xl, L) tensor
+CIN = 5 if CONDITION_ON_WELLS else 2
+COND = None   # (il, xl, 3): kriged thickness mean, its std, kriged reservoir centre (network depth index); per fold
+zidx = np.arange(L, dtype=np.float32)
+
+def to_input(sp, cp=None):  # (B, il, xl, L) seismic [+ (B, il, xl, 3) maps] -> (B, CIN, il, xl, L) tensor
     b = torch.from_numpy(sp.astype(np.float32))
     z = torch.from_numpy(zchan).view(1, 1, 1, -1).expand_as(b)
-    return torch.stack([b, z], 1).to(DEV)
+    ch = [b, z]
+    if CONDITION_ON_WELLS:
+        c = torch.from_numpy(np.ascontiguousarray(cp, dtype=np.float32))
+        ch += [(c[..., 0:1] / 40).expand_as(b), (c[..., 1:2] / 40).expand_as(b),
+               ((torch.from_numpy(zidx).view(1, 1, 1, -1) - c[..., 2:3]) / 20).clamp(-5, 5).expand_as(b)]
+    return torch.stack(ch, 1).to(DEV)
+
+def cond_maps(fold):
+    """Kriged maps from the fold's pseudo-wells (COND_WELLS of them). Each block's values come from the wells outside that
+    block and its buffer, so training blocks see well information at the same distances as the test blocks."""
+    W = np.load(BUNDLE / "wells" / f"wells_n{COND_WELLS}_f{fold}.npz")
+    il, xl = W["il"], W["xl"]; ind = lut[W["facies"][:, z0:z1].astype(np.int64)]
+    t = ind.sum(1).astype(float); has = t > 0
+    zc = np.array([np.nonzero(r)[0].mean() if r.any() else np.nan for r in ind]) + off
+    xy = np.column_stack([il, xl]).astype(float); buf = int(split["buffer_traces"])
+    M = np.zeros((n_il, n_xl, 3), np.float32)
+    for b in split["blocks"]:
+        near = (il >= b["il0"] - buf) & (il < b["il1"] + buf) & (xl >= b["xl0"] - buf) & (xl < b["xl1"] + buf)
+        ii, xx = np.meshgrid(np.arange(b["il0"], b["il1"]), np.arange(b["xl0"], b["xl1"]), indexing="ij")
+        tg = np.column_stack([ii.ravel(), xx.ravel()]).astype(float)
+        s1, s2 = ~near, ~near & has
+        tm = np.clip(ok_weights(xy[s1], tg, COND_RANGE, COND_NUGGET) @ t[s1], 0, None)
+        ts = np.sqrt(ok_variance(xy[s1], tg, COND_RANGE, COND_NUGGET, float(t[s1].var())))
+        zm = ok_weights(xy[s2], tg, COND_RANGE, COND_NUGGET) @ zc[s2] if s2.sum() >= 2 else np.full(len(tg), L / 2)
+        M[b["il0"]:b["il1"], b["xl0"]:b["xl1"]] = np.stack([tm, ts, zm], -1).reshape(ii.shape + (3,))
+    return M
 
 # %%
 # ---------------------------------------------------------------- patches, training, prediction
@@ -209,7 +241,7 @@ def column_pool(mask2d):
     i, x = np.nonzero(mask2d); return np.column_stack([i, x])
 
 def sample_patches(rng, n, cols_any, cols_res, allowed, P, augment=True):
-    xs, ys = [], []
+    xs, ys, cs = [], [], []
     for _ in range(n):
         pool = cols_res if (len(cols_res) and rng.random() < 0.5) else cols_any
         ci, cx = pool[rng.integers(len(pool))]
@@ -217,18 +249,19 @@ def sample_patches(rng, n, cols_any, cols_res, allowed, P, augment=True):
         sp = seis[i0:i0 + P, x0:x0 + P].astype(np.float32)
         tp = target[i0:i0 + P, x0:x0 + P].copy()
         tp[~allowed[i0:i0 + P, x0:x0 + P]] = 255          # loss only where labels may be used
+        cp = COND[i0:i0 + P, x0:x0 + P] if CONDITION_ON_WELLS else np.zeros((P, P, 0), np.float32)
         if augment:
-            if rng.random() < 0.5: sp, tp = sp[::-1], tp[::-1]
-            if rng.random() < 0.5: sp, tp = sp[:, ::-1], tp[:, ::-1]
+            if rng.random() < 0.5: sp, tp, cp = sp[::-1], tp[::-1], cp[::-1]
+            if rng.random() < 0.5: sp, tp, cp = sp[:, ::-1], tp[:, ::-1], cp[:, ::-1]
             sp = sp * rng.uniform(0.8, 1.25)
-        xs.append(np.ascontiguousarray(sp)); ys.append(np.ascontiguousarray(tp))
-    return np.stack(xs), np.stack(ys)
+        xs.append(np.ascontiguousarray(sp)); ys.append(np.ascontiguousarray(tp)); cs.append(np.ascontiguousarray(cp))
+    return np.stack(xs), np.stack(ys), np.stack(cs)
 
-def val_loss(net, vx, vy):
+def val_loss(net, vx, vy, vc):
     net.eval(); tot = n = 0.0
     with torch.no_grad(), torch.autocast(DEV, enabled=AMP):
         for k in range(0, len(vx), BATCH):
-            lg = net(to_input(vx[k:k + BATCH])).float()
+            lg = net(to_input(vx[k:k + BATCH], vc[k:k + BATCH])).float()
             y = torch.from_numpy(vy[k:k + BATCH].astype(np.int64)).to(DEV)
             m = (y != 255).sum().item()
             if m:
@@ -239,19 +272,19 @@ def train_member(fold, member, train_ok, val_cols_mask, log):
     rng = np.random.default_rng([SEED, fold, member]); torch.manual_seed(SEED + 100 * fold + member)
     cols_any, cols_res = column_pool(train_ok), column_pool(train_ok & res_col)
     v_any, v_res = column_pool(val_cols_mask), column_pool(val_cols_mask & res_col)
-    vx, vy = sample_patches(np.random.default_rng([SEED, fold, 999]), N_VAL_PATCH, v_any, v_res, val_cols_mask, PATCH, False)
-    net = UNet3D(2, K, BASE_CH).to(DEV)
+    vx, vy, vc = sample_patches(np.random.default_rng([SEED, fold, 999]), N_VAL_PATCH, v_any, v_res, val_cols_mask, PATCH, False)
+    net = UNet3D(CIN, K, BASE_CH).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=LR, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=LR, total_steps=STEPS, pct_start=0.1)
     scaler = torch.amp.GradScaler(enabled=AMP)
     best, best_state, t0 = np.inf, None, time.time()
     for step in range(1, STEPS + 1):
-        xb, yb = sample_patches(rng, BATCH, cols_any, cols_res, train_ok, PATCH)
+        xb, yb, cb = sample_patches(rng, BATCH, cols_any, cols_res, train_ok, PATCH)
         with torch.autocast(DEV, enabled=AMP):
-            loss = F.cross_entropy(net(to_input(xb)).float(), torch.from_numpy(yb.astype(np.int64)).to(DEV), ignore_index=255)
+            loss = F.cross_entropy(net(to_input(xb, cb)).float(), torch.from_numpy(yb.astype(np.int64)).to(DEV), ignore_index=255)
         opt.zero_grad(set_to_none=True); scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); sched.step()
         if step % VAL_EVERY == 0 or step == STEPS:
-            vl = val_loss(net, vx, vy)
+            vl = val_loss(net, vx, vy, vc)
             if vl < best:
                 best, best_state = vl, {k: v.detach().cpu().clone() for k, v in net.state_dict().items()}
             msg = f"fold {fold} member {member} step {step}: train {loss.item():.4f} val {vl:.4f} ({time.time() - t0:.0f} s)"
@@ -269,23 +302,24 @@ def predict_reservoir(net):
         for i0 in starts(n_il):
             for x0 in starts(n_xl):
                 sp = seis[i0:i0 + P, x0:x0 + P][None]
-                pr = torch.softmax(net(to_input(sp)).float(), 1)[0, res_classes].sum(0).cpu().numpy()
+                cp = COND[i0:i0 + P, x0:x0 + P][None] if CONDITION_ON_WELLS else None
+                pr = torch.softmax(net(to_input(sp, cp)).float(), 1)[0, res_classes].sum(0).cpu().numpy()
                 ww = w2[:sp.shape[1], :sp.shape[2]]
                 acc[i0:i0 + P, x0:x0 + P] += pr * ww; wsum[i0:i0 + P, x0:x0 + P] += ww
     net.train()
     return (acc / wsum)[:, :, off:off + (z1 - z0)]
 
-def fit_platt(p, y, iters=50):
-    """p' = sigmoid(a * logit(p) + b), fitted by Newton's method on (p, y)."""
+def fit_platt(p, y):
+    """p' = sigmoid(a * logit(p) + b), fitted by bounded L-BFGS with a weak pull towards (1, 0).
+    Bounded so that a validation sample with almost no reservoir cannot push it to extremes."""
+    from scipy.optimize import minimize
     x = np.log(np.clip(p, 1e-6, 1 - 1e-6) / np.clip(1 - p, 1e-6, 1)).astype(np.float64)
-    a, b = 1.0, 0.0
-    for _ in range(iters):
-        q = 1 / (1 + np.exp(-(a * x + b))); g = q - y; w = q * (1 - q) + 1e-9
-        Hm = np.array([[np.sum(w * x * x), np.sum(w * x)], [np.sum(w * x), np.sum(w)]])
-        step = np.linalg.solve(Hm + 1e-6 * np.eye(2), np.array([np.sum(g * x), np.sum(g)]))
-        a, b = a - step[0], b - step[1]
-        if np.abs(step).max() < 1e-6: break
-    return float(a), float(b)
+    def f(w):
+        z = w[0] * x + w[1]; g = 1 / (1 + np.exp(-np.clip(z, -30, 30))) - y
+        nll = np.mean(np.logaddexp(0, z) - y * z) + 1e-3 * ((w[0] - 1) ** 2 + w[1] ** 2)
+        return nll, np.array([np.mean(g * x) + 2e-3 * (w[0] - 1), np.mean(g) + 2e-3 * w[1]])
+    r = minimize(f, [1.0, 0.0], jac=True, method="L-BFGS-B", bounds=[(0.05, 5.0), (-10.0, 10.0)])
+    return float(r.x[0]), float(r.x[1])
 
 def apply_platt(p, a, b):
     x = np.log(np.clip(p, 1e-6, 1 - 1e-6) / np.clip(1 - p, 1e-6, 1))
@@ -299,8 +333,8 @@ def well_sets(fold):
 def run_scoring(fold, tag, wells_path, cache):
     cmd = [sys.executable, str(CODE / "scoring.py"), "--labels", str(LABS), "--config", str(CFG_PATH),
            "--split", str(SPLIT_PATH), "--fold", str(fold), "--wells", str(wells_path), "--lineament", str(LIN_PATH),
-           "--realizations", str(TMP), "--window-only", "--name", "unet", "--model-cache", str(cache),
-           "--out", str(OUT / "scores" / f"unet_{tag}_f{fold}")]
+           "--realizations", str(TMP), "--window-only", "--name", NAME, "--model-cache", str(cache),
+           "--out", str(OUT / "scores" / f"{NAME}_{tag}_f{fold}")]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
         print(r.stdout[-2000:], r.stderr[-4000:]); raise RuntimeError("scoring failed")
@@ -308,7 +342,7 @@ def run_scoring(fold, tag, wells_path, cache):
 (OUT / "models").mkdir(exist_ok=True)
 log = open(OUT / "train_log.txt", "a")
 for fold in FOLDS:
-    done = [OUT / "scores" / f"unet_{tag}_f{fold}" / "scores.json" for tag in well_sets(fold)]
+    done = [OUT / "scores" / f"{NAME}_{tag}_f{fold}" / "scores.json" for tag in well_sets(fold)]
     if done and all(d.exists() for d in done):
         print(f"fold {fold}: already scored, skipping"); continue
     vfold = (fold + 1) % split.get("n_folds", 4)
@@ -323,11 +357,14 @@ for fold in FOLDS:
     train_ok = keep_test & keep_val
     print(f"\n=== fold {fold}: training labels on {train_ok.mean():.0%} of the survey; validation blocks "
           f"{[b['block'] for b in vblocks]} (fold {vfold})")
+    if CONDITION_ON_WELLS:
+        t1 = time.time(); COND = cond_maps(fold)
+        print(f"kriged well maps for fold {fold} in {time.time() - t1:.0f} s")
     Ps, calib = [], []
     for m in range(N_MEMBERS):
-        ck = OUT / "models" / f"unet_f{fold}_m{m}_s{STEPS}.pt"
+        ck = OUT / "models" / f"{NAME}_f{fold}_m{m}_s{STEPS}.pt"
         if ck.exists():
-            net = UNet3D(2, K, BASE_CH).to(DEV); net.load_state_dict(torch.load(ck, map_location=DEV)); best = float("nan")
+            net = UNet3D(CIN, K, BASE_CH).to(DEV); net.load_state_dict(torch.load(ck, map_location=DEV)); best = float("nan")
             print("loaded", ck.name)
         else:
             net, best = train_member(fold, m, train_ok, vtest & keep_test, log)
@@ -338,9 +375,8 @@ for fold in FOLDS:
         vi, vx = np.nonzero(vtest & keep_test)
         rs = np.random.default_rng([SEED, fold, m, 7]); k = rs.choice(len(vi), min(len(vi), 20000), replace=False)
         pa, pb = fit_platt(P[vi[k], vx[k]].ravel(), res_window[vi[k], vx[k]].ravel().astype(float))
-        if not 0.05 <= pa <= 20:
-            print(f"  WARNING member {m}: Platt slope {pa:.2f} is implausible (model barely trained?); clipped")
-            pa = float(np.clip(pa, 0.05, 20))
+        if pa in (0.05, 5.0) or abs(pb) == 10.0:
+            print(f"  WARNING member {m}: calibration hit its bounds (a={pa:.2f}, b={pb:.2f}); check this member")
         Ps.append(apply_platt(P, pa, pb)); calib.append({"member": m, "val_ce": best, "platt_a": pa, "platt_b": pb})
         print(f"member {m}: Platt a={pa:.2f} b={pb:.2f}")
         del P
@@ -356,10 +392,10 @@ for fold in FOLDS:
     np.savez_compressed(OUT / f"prob_test_f{fold}.npz", il=ti.astype(np.int16), xl=tx.astype(np.int16),
                         p=Pmean[ti, tx].astype(np.float16), window=np.array([z0, z1]))
     del Ps, Pmean
-    cache = OUT / "cache" / f"unet_f{fold}.npz"
+    cache = OUT / "cache" / f"{NAME}_f{fold}.npz"
     for tag, wp in well_sets(fold).items():
         run_scoring(fold, tag, wp, cache)
-        sj = json.loads((OUT / "scores" / f"unet_{tag}_f{fold}" / "scores.json").read_text())["results"]["unet"]
+        sj = json.loads((OUT / "scores" / f"{NAME}_{tag}_f{fold}" / "scores.json").read_text())["results"][NAME]
         print(f"fold {fold} [{tag} wells]: Brier {sj['brier']:.3f}  AUC {sj['auc']:.3f}  top-20% {sj['top20pct_hit_rate']:.2f}")
     shutil.rmtree(TMP, ignore_errors=True)
     (OUT / f"calibration_f{fold}.json").write_text(json.dumps(calib, indent=2))
@@ -369,9 +405,9 @@ shutil.rmtree(OUT / "cache", ignore_errors=True)   # big; re-creatable from the 
 # %%
 # ---------------------------------------------------------------- pool and compare with the baselines
 def pool(tag, ref_model, ref_dir_glob, out_name):
-    runs = [str(OUT / "scores" / f"unet_{tag}_f{f}") for f in FOLDS]
+    runs = [str(OUT / "scores" / f"{NAME}_{tag}_f{f}") for f in FOLDS]
     refs = [p for f in FOLDS for p in glob.glob(str(BUNDLE / "bench" / f"{ref_dir_glob}_f{f}"))]
-    cmd = [sys.executable, str(CODE / "pool_scores.py"), "--runs", *runs, "--model", "unet", "--out", str(OUT / out_name)]
+    cmd = [sys.executable, str(CODE / "pool_scores.py"), "--runs", *runs, "--model", NAME, "--out", str(OUT / out_name)]
     if len(refs) == len(runs):
         cmd += ["--ref-runs", *refs, "--ref-model", ref_model]
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -380,16 +416,16 @@ def pool(tag, ref_model, ref_dir_glob, out_name):
     return json.loads((OUT / out_name / "pooled.json").read_text())
 
 rows = []
-for tag in sorted({p.name.split("_")[1] for p in (OUT / "scores").glob("unet_*")}, key=lambda t: int(t[1:])):
+for tag in sorted({p.name.split("_")[1] for p in (OUT / "scores").glob(f"{NAME}_*")}, key=lambda t: int(t[1:])):
     for ref_model, ref_glob in [("ik_mapblk", f"mapblk_{tag}"), ("ik_map", f"map_{tag}"), ("ik_mapseisblk", f"mapseisblk_{tag}")]:
-        d = pool(tag, ref_model, ref_glob, f"pooled_unet_{tag}_vs_{ref_model}")
+        d = pool(tag, ref_model, ref_glob, f"pooled_{NAME}_{tag}_vs_{ref_model}")
         if d is None or "paired_vs_reference" not in d: continue
-        pv, u, rf = d["paired_vs_reference"], d["results"]["unet"], d["paired_vs_reference"]["reference_scores"]
+        pv, u, rf = d["paired_vs_reference"], d["results"][NAME], d["paired_vs_reference"]["reference_scores"]
         rows.append([f"{tag[1:]} wells", ref_model, u["auc"], rf["auc"], u["brier"], rf["brier"],
                      pv["delta_brier"], pv["delta_brier_ci95"], pv["delta_regret_per_candidate"], pv["delta_regret_ci95"]])
 
 print(f"\nU-Net ensemble vs baselines, folds {FOLDS} (Δ < 0 = U-Net better)")
-print(f"{'conditioning':>13} {'reference':>11} {'AUC unet':>9} {'AUC ref':>8} {'Brier unet':>11} {'Brier ref':>10} {'Δ Brier [95% CI]':>26} {'Δ regret [95% CI]':>26}")
+print(f"{'conditioning':>13} {'reference':>11} {'AUC '+NAME:>9} {'AUC ref':>8} {'Brier '+NAME:>11} {'Brier ref':>10} {'Δ Brier [95% CI]':>26} {'Δ regret [95% CI]':>26}")
 for r in rows:
     print(f"{r[0]:>13} {r[1]:>11} {r[2]:9.3f} {r[3]:8.3f} {r[4]:11.3f} {r[5]:10.3f} "
           f"{r[6]:+8.4f} [{r[7][0]:+.4f}, {r[7][1]:+.4f}] {r[8]:+8.4f} [{r[9][0]:+.4f}, {r[9][1]:+.4f}]")
@@ -401,10 +437,10 @@ print("\nThe U-Net is the same model whatever the well set: the rows differ in t
 
 # %%
 # ---------------------------------------------------------------- package the outputs
-shutil.make_archive(str(WORK / "unet_out"), "zip", OUT)
-print("done ->", WORK / "unet_out.zip", f"({(WORK / 'unet_out.zip').stat().st_size / 1e6:.0f} MB)")
+shutil.make_archive(str(WORK / f"{NAME}_out"), "zip", OUT)
+print("done ->", WORK / f"{NAME}_out.zip", f"({(WORK / f'{NAME}_out.zip').stat().st_size / 1e6:.0f} MB)")
 # compact copy of the per-candidate predictions (lets the results be rebuilt elsewhere if files are lost)
 import csv as _csv
-_c = {p.parent.name: [[r["il"], r["xl"], round(float(r["unet"]), 4)] for r in _csv.DictReader(open(p))]
-      for p in sorted((OUT / "scores").glob("unet_n15_f*/candidates.csv"))}
+_c = {p.parent.name: [[r["il"], r["xl"], round(float(r[NAME]), 4)] for r in _csv.DictReader(open(p))]
+      for p in sorted((OUT / "scores").glob(f"{NAME}_n15_f*/candidates.csv"))}
 print("CANDS_JSON=" + json.dumps(_c))
