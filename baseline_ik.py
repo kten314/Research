@@ -35,6 +35,7 @@ from scipy.special import ndtr
 
 from parihaka_audit import load_array, to_il_xl_z
 from scoring import reservoir_lut
+from wells import block_id_map
 
 
 def cov(h, a, nugget):
@@ -112,19 +113,42 @@ def drift_eval(beta, X):
     return beta[0] + (X @ beta[1:] if X.size else 0.0)
 
 
-def loo_rk(xy, v, X, a, nugget):
-    """Leave-one-well-out squared error of regression kriging (drift refitted without the held-out well)."""
+def loo_rk(xy, v, X, a, nugget, folds=None):
+    """Cross-validated squared error of regression kriging (drift refitted without the held-out wells).
+    folds=None: leave one well out. Otherwise a list of (held_out, train) index arrays, e.g. from
+    block_folds(): whole blocks held out, as in the blind-block test."""
+    if folds is None:
+        folds = [(np.array([j]), np.flatnonzero(np.arange(len(xy)) != j)) for j in range(len(xy))]
     e = []
-    for j in range(len(xy)):
-        m = np.arange(len(xy)) != j
+    for ho, m in folds:
+        if len(m) < X.shape[1] + 2:
+            continue
         beta = drift_fit(X[m], v[m]); res = v[m] - drift_eval(beta, X[m])
-        pred = drift_eval(beta, X[j:j + 1]) + ok_weights(xy[m], xy[j:j + 1], a, nugget)[0] @ res
-        e.append((float(np.ravel(pred)[0]) - v[j]) ** 2)
+        pred = drift_eval(beta, X[ho]) + ok_weights(xy[m], xy[ho], a, nugget) @ res
+        e.extend(((np.ravel(pred) - v[ho]) ** 2).tolist())
     return float(np.mean(e))
 
 
-def select_rk(xy, v, maps, candidates, ranges, nugget, max_terms):
-    """Pick (attribute subset, range) by leave-one-well-out; the empty subset is plain kriging."""
+def block_folds(xy, split, shape_il_xl):
+    """Leave-one-block-out folds on the split's lateral blocks: each block's wells are predicted from the
+    wells outside that block and its buffer, so the CV distances match the blind-block test."""
+    ids = block_id_map(split, shape_il_xl)
+    buf = int(split["buffer_traces"])
+    il, xl = xy[:, 0].astype(int), xy[:, 1].astype(int)
+    folds = []
+    for k, b in enumerate(split["blocks"]):
+        ho = np.flatnonzero(ids[il, xl] == k)
+        if ho.size == 0:
+            continue
+        near = (il >= b["il0"] - buf) & (il < b["il1"] + buf) & (xl >= b["xl0"] - buf) & (xl < b["xl1"] + buf)
+        folds.append((ho, np.flatnonzero(~near)))
+    return folds
+
+
+def select_rk(xy, v, maps, candidates, ranges, nugget, max_terms, folds_fn=None):
+    """Pick (attribute subset, range) by cross-validation (leave-one-well-out, or the folds that
+    folds_fn(xy) returns); the empty subset is plain kriging."""
+    folds = folds_fn(xy) if folds_fn else None
     il, xl = xy[:, 0].astype(int), xy[:, 1].astype(int)
     subsets = [()] + [(c,) for c in candidates]
     if max_terms >= 2:
@@ -135,7 +159,7 @@ def select_rk(xy, v, maps, candidates, ranges, nugget, max_terms):
             continue
         X = np.column_stack([maps[c][il, xl] for c in sub]) if sub else np.empty((len(v), 0))
         for r in ranges:
-            table[(sub, r)] = loo_rk(xy, v, X, r, nugget)
+            table[(sub, r)] = loo_rk(xy, v, X, r, nugget, folds)
     best = min(table, key=table.get)
     return best, {f"{'+'.join(k[0]) or 'none'}@{k[1]:g}": round(e, 3) for k, e in table.items()}
 
@@ -153,7 +177,7 @@ def run_map_mode(a, xy, ind, shape, out, rng):
     tg = np.column_stack([ii.ravel(), xx.ravel()]).astype(float)
     maps = load_attributes(a.attributes, sorted(set(a.thickness_attrs + a.depth_attrs))) if a.attributes else {}
     # thickness: regression kriging on the chosen attributes (none = ordinary kriging)
-    (sub_t, a_t), cv_t = select_rk(xy, t_w, maps, a.thickness_attrs if maps else [], a.ranges, a.nugget, a.max_terms)
+    (sub_t, a_t), cv_t = select_rk(xy, t_w, maps, a.thickness_attrs if maps else [], a.ranges, a.nugget, a.max_terms, a.folds_fn)
     Xw = np.column_stack([maps[c][xy[:, 0].astype(int), xy[:, 1].astype(int)] for c in sub_t]) if sub_t else np.empty((len(t_w), 0))
     beta_t = drift_fit(Xw, t_w); res_t = t_w - drift_eval(beta_t, Xw)
     Xg = np.column_stack([maps[c].ravel() for c in sub_t]) if sub_t else np.empty((tg.shape[0], 0))
@@ -161,7 +185,7 @@ def run_map_mode(a, xy, ind, shape, out, rng):
     t_sd = np.sqrt(ok_variance(xy, tg, a_t, a.nugget, float(res_t.var()) or 1.0)).reshape(n_il, n_xl)
     # depth of the reservoir interval, from wells that have reservoir
     if has.sum() >= 3:
-        (sub_z, a_z), cv_z = select_rk(xy[has], zc_w[has], maps, a.depth_attrs if maps else [], a.ranges, a.nugget, a.max_terms)
+        (sub_z, a_z), cv_z = select_rk(xy[has], zc_w[has], maps, a.depth_attrs if maps else [], a.ranges, a.nugget, a.max_terms, a.folds_fn)
         Xwz = np.column_stack([maps[c][xy[has, 0].astype(int), xy[has, 1].astype(int)] for c in sub_z]) if sub_z else np.empty((int(has.sum()), 0))
         beta_z = drift_fit(Xwz, zc_w[has]); res_z = zc_w[has] - drift_eval(beta_z, Xwz)
         Xgz = np.column_stack([maps[c].ravel() for c in sub_z]) if sub_z else np.empty((tg.shape[0], 0))
@@ -224,6 +248,9 @@ def main():
     ap.add_argument("--thickness-attrs", nargs="+", default=["bright_samples", "rms"])
     ap.add_argument("--depth-attrs", nargs="+", default=["bright_center_t", "envelope_peak_t"])
     ap.add_argument("--max-terms", type=int, default=2, help="most attributes in one drift")
+    ap.add_argument("--cv", choices=["loo", "blocks"], default="loo",
+                    help="map mode: choose ranges/drifts by leave-one-well-out (default, the frozen benchmark) or by "
+                         "leave-one-block-out on the split's blocks (better for many wells: matches blind-block distances)")
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--out", required=True)
     a = ap.parse_args()
     t0 = time.time()
@@ -237,10 +264,12 @@ def main():
     xy = np.column_stack([W["il"], W["xl"]]).astype(float)
     ind = lut[W["facies"][:, z0:z1].astype(np.int64)].astype(np.float32)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    split = json.loads(Path(a.split).read_text())
+    a.folds_fn = (lambda q: block_folds(q, split, (n_il, n_xl))) if a.cv == "blocks" else None
 
     if a.mode == "map":
         info = run_map_mode(a, xy, ind, (n_il, n_xl, z1 - z0), out, np.random.default_rng([a.seed, a.fold]))
-        meta = info | {"n_wells": int(len(xy)), "n_real": a.n_real, "window": [z0, z1],
+        meta = info | {"n_wells": int(len(xy)), "n_real": a.n_real, "window": [z0, z1], "cv": a.cv,
                        "fold": a.fold, "seed": a.seed, "runtime_s": round(time.time() - t0, 1)}
         (out / "meta.json").write_text(json.dumps(meta, indent=2))
         print(f"[ik-map] fold {a.fold}: thickness drift {info['thickness_drift'] or 'none'} range {info['range_thickness']}, "

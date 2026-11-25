@@ -20,8 +20,8 @@
 # 1. Add the dataset you uploaded (it must contain `data_train.npz`, `labels_train.npz` and
 #    `phase1_kaggle.zip` or its unzipped folder). *Add Input* → *Your Datasets*.
 # 2. *Settings* → *Accelerator* → **GPU T4 x2** or **GPU P100**. Internet can stay off.
-# 3. *Save Version* → **Save & Run All (Commit)**. It runs in the background (about 3–4 h for 4 folds ×
-#    4 members); you can close the tab. Outputs appear under the version's *Output* tab as
+# 3. *Save Version* → **Save & Run All (Commit)**. It runs in the background (about 3 h for 4 folds ×
+#    3 members); you can close the tab. Outputs appear under the version's *Output* tab as
 #    `unet_out/` — download `unet_out.zip`.
 #
 # **How to run on Google Colab** (if Kaggle's GPU queue is stuck)
@@ -39,8 +39,8 @@
 # ---------------------------------------------------------------- settings
 import os
 FOLDS        = [0, 1, 2, 3]   # test folds to run (fold 3 is the hard one for the map benchmark)
-N_MEMBERS    = 4              # ensemble members per fold
-STEPS        = 2000           # training steps per member
+N_MEMBERS    = 3              # ensemble members per fold
+STEPS        = 1200           # training steps per member (validation loss bottoms out by ~500-1000)
 BATCH        = 4
 PATCH        = 64             # lateral patch size (traces) for training; the full time window is used
 INFER_PATCH  = 128            # lateral patch size for prediction (fully convolutional)
@@ -325,7 +325,7 @@ for fold in FOLDS:
           f"{[b['block'] for b in vblocks]} (fold {vfold})")
     Ps, calib = [], []
     for m in range(N_MEMBERS):
-        ck = OUT / "models" / f"unet_f{fold}_m{m}.pt"
+        ck = OUT / "models" / f"unet_f{fold}_m{m}_s{STEPS}.pt"
         if ck.exists():
             net = UNet3D(2, K, BASE_CH).to(DEV); net.load_state_dict(torch.load(ck, map_location=DEV)); best = float("nan")
             print("loaded", ck.name)
@@ -403,3 +403,8 @@ print("\nThe U-Net is the same model whatever the well set: the rows differ in t
 # ---------------------------------------------------------------- package the outputs
 shutil.make_archive(str(WORK / "unet_out"), "zip", OUT)
 print("done ->", WORK / "unet_out.zip", f"({(WORK / 'unet_out.zip').stat().st_size / 1e6:.0f} MB)")
+# compact copy of the per-candidate predictions (lets the results be rebuilt elsewhere if files are lost)
+import csv as _csv
+_c = {p.parent.name: [[r["il"], r["xl"], round(float(r["unet"]), 4)] for r in _csv.DictReader(open(p))]
+      for p in sorted((OUT / "scores").glob("unet_n15_f*/candidates.csv"))}
+print("CANDS_JSON=" + json.dumps(_c))
