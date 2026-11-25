@@ -54,7 +54,7 @@ PFIELD_SIGMA = 8.0            # lateral correlation (traces) of the realization 
 SEED         = 20261124
 CONDITION_ON_WELLS = False    # True: also feed kriged well maps (from the 300 pseudo-wells) as input channels
 COND_WELLS, COND_RANGE, COND_NUGGET = 300, 3200.0, 0.05   # well set, kriging range (traces), nugget for those maps
-RESIDUAL_PRIOR = True         # with CONDITION_ON_WELLS: the network starts from the kriged prior and learns corrections
+RESIDUAL_PRIOR = False        # with CONDITION_ON_WELLS: start from the kriged prior and learn corrections (did worse in development; off)
 CAND_CALIB = True             # shift P(success) on the logit scale to fit the validation blocks' candidates (>= 40 needed)
 TTA = True                    # average predictions over the 4 lateral flips
 SMOKE = os.environ.get("PHASE1_SMOKE") == "1"   # tiny CPU run used to test this notebook
