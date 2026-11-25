@@ -153,6 +153,9 @@ def main():
     ap.add_argument("--lineament-crossings", type=int, default=3,
                     help="high-lineament traces (> 90th percentile) a path must cross to count")
     ap.add_argument("--nearest-length", type=float, default=30.0, help="traces, e-folding of the 'nearest' reference")
+    ap.add_argument("--model-cache", help="npz: reuse the model's P(success) and mean reservoir cube from an earlier "
+                    "scoring of the same model and fold (written if missing). Lets one model be scored against "
+                    "several well sets without re-reading its realizations")
     ap.add_argument("--name", default="model"); ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
@@ -180,7 +183,12 @@ def main():
     # model P(success)
     method = None
     p_model = None
-    if a.realizations:
+    cache = Path(a.model_cache) if a.model_cache else None
+    if cache is not None and cache.exists():
+        Z = np.load(cache)
+        assert np.array_equal(Z["ci"], ci) and np.array_equal(Z["cx"], cx), "model cache is for other candidates"
+        p_model, mean_res, method = Z["p_model"], Z["mean_res"].astype(np.float32), str(Z["method"])
+    elif a.realizations:
         rp = Path(a.realizations)
         files = sorted(f for f in rp.glob("*.npy") if f.name != "prob.npy") if rp.is_dir() else None
         vols = [np.load(f, mmap_mode="r") for f in files] if files is not None else list(np.load(rp, mmap_mode="r"))
@@ -198,6 +206,9 @@ def main():
         mean_res = np.asarray(pc if a.window_only else to_il_xl_z(pc, order, [])[:, :, z0:z1], np.float32)
         p_model = p_count_at_least(mean_res[ci, cx].astype(np.float64), H)
         method = "probability cube: P(count >= H) assuming independent voxels, connectivity ignored"
+    if cache is not None and not cache.exists() and p_model is not None:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(cache, ci=ci, cx=cx, p_model=p_model, mean_res=mean_res.astype(np.float16), method=method)
 
     # references from the wells
     W = np.load(a.wells)

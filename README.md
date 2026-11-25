@@ -114,6 +114,23 @@ Results pool into `runs/.../pooled_*/report.md`. Realizations are deleted after 
 `scoring.py --lineament audit_parihaka_full/lineament_map.npy` adds the Parihaka fault proxy: whether the
 straight path from a candidate to its nearest well crosses >= 3 high-lineament traces.
 
+## 7. 3D U-Net ensemble (Kaggle GPU)
+`notebooks/unet_ensemble.ipynb` (source: `notebooks/unet_ensemble.py`; regenerate with
+`python notebooks/py2nb.py notebooks/unet_ensemble.py notebooks/unet_ensemble.ipynb`).
+Per test fold: trains N_MEMBERS 3D U-Nets on seismic -> facies, using labels only outside the test blocks + buffer and
+outside two validation blocks; Platt-calibrates each member on the validation blocks; draws P-field realizations
+from each member; scores them with `scoring.py`; pools and pairs against the map benchmark (5/15/40/300 wells) and
+the seismic-attribute baseline.
+
+Kaggle dataset = three files: `data/parihaka_full/parihaka_data_train.npz`, `parihaka_labels_train.npz`, and
+`kaggle/phase1_kaggle.zip` (code, split, lineament map, pseudo-wells, benchmark scores), rebuilt with:
+```
+python notebooks/make_kaggle_bundle.py --config phase1.toml --split-dir audit_parihaka_full --wells runs/ik_parihaka \
+    --bench map=runs/ik_parihaka/scores/n map=runs/ik_parihaka/scores/map_n mapseis=runs/ik_parihaka/scores/mapseis_n \
+    --out kaggle/phase1_kaggle.zip
+```
+Smoke test on CPU: `PHASE1_SMOKE=1 PHASE1_INPUT=<folder with the three files> PHASE1_WORK=/tmp/w python notebooks/unet_ensemble.py`.
+
 ## Tests
 ```bash
 python tests/make_synthetic.py /tmp/syn

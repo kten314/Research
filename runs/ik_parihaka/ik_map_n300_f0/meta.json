@@ -1,0 +1,43 @@
+{
+  "method": "2.5D mapping: kriged net-reservoir thickness (mean + kriging std x correlated Gaussian field) and kriged reservoir depth; one contiguous interval per column",
+  "uses_seismic": false,
+  "thickness_drift": [],
+  "depth_drift": [],
+  "thickness_drift_coef": [
+    10.259999999999998
+  ],
+  "range_thickness": 400,
+  "range_depth": 800,
+  "loo_thickness_sq_err": {
+    "none@25": 87.567,
+    "none@50": 37.337,
+    "none@100": 17.078,
+    "none@200": 12.465,
+    "none@400": 11.446,
+    "none@800": 11.497,
+    "none@1600": 12.17,
+    "none@3200": 13.485,
+    "none@6400": 15.391
+  },
+  "loo_depth_sq_err": {
+    "none@25": 1390.686,
+    "none@50": 561.508,
+    "none@100": 167.045,
+    "none@200": 68.316,
+    "none@400": 44.511,
+    "none@800": 39.448,
+    "none@1600": 40.35,
+    "none@3200": 43.887,
+    "none@6400": 49.206
+  },
+  "range_at_grid_edge": false,
+  "n_wells": 300,
+  "n_real": 16,
+  "window": [
+    320,
+    600
+  ],
+  "fold": 0,
+  "seed": 0,
+  "runtime_s": 93.5
+}
