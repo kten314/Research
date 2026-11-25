@@ -82,6 +82,25 @@ def main():
             "reference_scores": score(pr, y, C, V)}
         out["thesis_test"][f"{a.model} minus {a.ref_model}"] = thesis_regression(
             de, {c: np.array([float(r[c]) for r in rows]) for c in cov}, groups)
+    # joint metric (only for models scored from realizations): block connected-volume CRPS and 80% coverage
+    def joint_of(runs, model):
+        js = [json.loads((Path(r) / "scores.json").read_text())["results"].get(model, {}).get("joint") for r in runs]
+        if not all(js):
+            return None
+        return np.concatenate([j["crps"] for j in js]), np.concatenate(
+            [(np.array(j["truth"]) >= np.array(j["p10"])) & (np.array(j["truth"]) <= np.array(j["p90"])) for j in js])
+    jm = joint_of(a.runs, a.model)
+    if jm is not None:
+        out["joint"] = {a.model: {"n_blocks": int(jm[0].size), "mean_crps": float(jm[0].mean()),
+                                  "coverage_80": float(jm[1].mean())}}
+        jr = joint_of(a.ref_runs, a.ref_model) if a.ref_runs else None
+        if jr is not None:
+            d = jm[0] - jr[0]; rng = np.random.default_rng(1)
+            bs = [d[rng.integers(0, d.size, d.size)].mean() for _ in range(2000)]
+            out["joint"][a.ref_model] = {"n_blocks": int(jr[0].size), "mean_crps": float(jr[0].mean()),
+                                         "coverage_80": float(jr[1].mean())}
+            out["joint"]["delta_crps"] = float(d.mean())
+            out["joint"]["delta_crps_ci95"] = [float(x) for x in np.percentile(bs, [2.5, 97.5])]
     Path(a.out).mkdir(parents=True, exist_ok=True)
     (Path(a.out) / "pooled.json").write_text(json.dumps(out, indent=2))
     L = [f"# Pooled scores: {len(a.runs)} runs, {len(rows)} candidates\n",
@@ -96,6 +115,15 @@ def main():
                  f"Δ Brier {pv['delta_brier']:+.4f} [{pv['delta_brier_ci95'][0]:+.4f}, {pv['delta_brier_ci95'][1]:+.4f}], "
                  f"Δ regret/candidate {pv['delta_regret_per_candidate']:+.4f} "
                  f"[{pv['delta_regret_ci95'][0]:+.4f}, {pv['delta_regret_ci95'][1]:+.4f}].")
+    if "joint" in out:
+        L.append("\n**Joint uncertainty** (connected reservoir volume per test block; CRPS in samples per trace, lower "
+                 "is better; 80% coverage should be near 0.80):")
+        for m, j in out["joint"].items():
+            if isinstance(j, dict):
+                L.append(f"- {m}: CRPS {j['mean_crps']:.2f}, 80% coverage {j['coverage_80']:.2f} ({j['n_blocks']} blocks)")
+        if "delta_crps" in out["joint"]:
+            L.append(f"- Δ CRPS {out['joint']['delta_crps']:+.2f} [{out['joint']['delta_crps_ci95'][0]:+.2f}, "
+                     f"{out['joint']['delta_crps_ci95'][1]:+.2f}] (bootstrap over blocks)")
     L.append("\n## Thesis test (pooled)\nRead `minus nearest` first (model error minus distance-only error; location "
              "effects cancel). Thesis predicts negative fault/imaging coefficients there.\n")
     for m, t in out["thesis_test"].items():

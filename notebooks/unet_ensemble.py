@@ -381,7 +381,7 @@ def pool(tag, ref_model, ref_dir_glob, out_name):
 
 rows = []
 for tag in sorted({p.name.split("_")[1] for p in (OUT / "scores").glob("unet_*")}, key=lambda t: int(t[1:])):
-    for ref_model, ref_glob in [("ik_map", f"map_{tag}"), ("ik_mapseis", f"mapseis_{tag}")]:
+    for ref_model, ref_glob in [("ik_mapblk", f"mapblk_{tag}"), ("ik_map", f"map_{tag}"), ("ik_mapseisblk", f"mapseisblk_{tag}")]:
         d = pool(tag, ref_model, ref_glob, f"pooled_unet_{tag}_vs_{ref_model}")
         if d is None or "paired_vs_reference" not in d: continue
         pv, u, rf = d["paired_vs_reference"], d["results"]["unet"], d["paired_vs_reference"]["reference_scores"]
@@ -397,7 +397,7 @@ for r in rows:
     ["N_MEMBERS", "STEPS", "BATCH", "PATCH", "BASE_CH", "LR", "R_PER_MEMBER", "PFIELD_SIGMA", "SEED"]},
     "rows": rows}, indent=2, default=float))
 print("\nThe U-Net is the same model whatever the well set: the rows differ in the baseline it is paired with and in "
-      "the distance/lineament covariates. map_n300 is the information-matched comparison.")
+      "the distance/lineament covariates. ik_mapblk with 300 wells is the information-matched, strongest comparison.")
 
 # %%
 # ---------------------------------------------------------------- package the outputs

@@ -178,7 +178,14 @@ def main():
     if ci.size == 0:
         raise SystemExit("No candidates in this fold's test blocks")
     res = lut[np.asarray(labels[:, :, z0:z1]).astype(np.int64)]
-    y = (success_counts(res, H, A)[ci, cx] >= H).astype(float)
+    sc_true = success_counts(res, H, A)
+    y = (sc_true[ci, cx] >= H).astype(float)
+    # joint metric: connected reservoir volume (samples in bodies with footprint >= A) per test block
+    blocks_test = [b for b in split["blocks"] if b["fold"] == a.fold]
+    def block_volumes(sc):
+        return np.array([sc[b["il0"]:b["il1"], b["xl0"]:b["xl1"]].mean() for b in blocks_test])  # per trace
+    vol_true = block_volumes(sc_true)
+    vol_real = None
 
     # model P(success)
     method = None
@@ -188,17 +195,21 @@ def main():
         Z = np.load(cache)
         assert np.array_equal(Z["ci"], ci) and np.array_equal(Z["cx"], cx), "model cache is for other candidates"
         p_model, mean_res, method = Z["p_model"], Z["mean_res"].astype(np.float32), str(Z["method"])
+        vol_real = Z["vol_real"] if "vol_real" in Z.files else None
     elif a.realizations:
         rp = Path(a.realizations)
         files = sorted(f for f in rp.glob("*.npy") if f.name != "prob.npy") if rp.is_dir() else None
         vols = [np.load(f, mmap_mode="r") for f in files] if files is not None else list(np.load(rp, mmap_mode="r"))
-        hits = np.zeros(ci.size)
+        hits = np.zeros(ci.size); vol_real = []
         mean_res = np.zeros((n_il, n_xl, z1 - z0), np.float32)
         for v in vols:
             v = np.asarray(v) if a.window_only else to_il_xl_z(np.asarray(v), order, [])[:, :, z0:z1]
             r = lut[v.astype(np.int64)] if a.realizations_are_labels else v > 0.5
-            hits += success_counts(r, H, A)[ci, cx] >= H
+            sc = success_counts(r, H, A)
+            hits += sc[ci, cx] >= H
+            vol_real.append(block_volumes(sc))
             mean_res += r
+        vol_real = np.array(vol_real)
         p_model = hits / len(vols); mean_res /= len(vols)
         method = f"realizations (n={len(vols)}), full success rule incl. connectivity"
     elif a.prob:
@@ -208,7 +219,8 @@ def main():
         method = "probability cube: P(count >= H) assuming independent voxels, connectivity ignored"
     if cache is not None and not cache.exists() and p_model is not None:
         cache.parent.mkdir(parents=True, exist_ok=True)
-        np.savez(cache, ci=ci, cx=cx, p_model=p_model, mean_res=mean_res.astype(np.float16), method=method)
+        extra = {"vol_real": vol_real} if vol_real is not None else {}
+        np.savez(cache, ci=ci, cx=cx, p_model=p_model, mean_res=mean_res.astype(np.float16), method=method, **extra)
 
     # references from the wells
     W = np.load(a.wells)
@@ -274,6 +286,17 @@ def main():
         for n in range(ci.size):
             w.writerow([ci[n], cx[n], int(y[n]), groups[n]] + [round(float(covars[c][n]), 4) for c in covars] +
                        ([round(float(p_model[n]), 4)] if p_model is not None else []) + [round(float(refs[r][n]), 4) for r in refs])
+    if vol_real is not None:
+        # CRPS of each block's connected reservoir volume (energy form), and whether truth falls in the 10-90% range
+        X = vol_real
+        crps = np.abs(X - vol_true).mean(0) - 0.5 * np.abs(X[:, None, :] - X[None, :, :]).mean((0, 1))
+        lo, hi = np.percentile(X, 10, axis=0), np.percentile(X, 90, axis=0)
+        results[a.name]["joint"] = {
+            "what": "connected reservoir samples per trace (bodies with footprint >= A) in each test block",
+            "blocks": [b["block"] for b in blocks_test], "truth": vol_true.round(3).tolist(),
+            "mean": X.mean(0).round(3).tolist(), "p10": lo.round(3).tolist(), "p90": hi.round(3).tolist(),
+            "crps": crps.round(4).tolist(), "mean_crps": float(crps.mean()),
+            "coverage_80": float(((vol_true >= lo) & (vol_true <= hi)).mean())}
     summary = {"fold": a.fold, "H": H, "A": A, "C": C, "V": V, "window": [z0, z1], "n_wells": int(wi.size),
                "well_mode": str(W["mode"]) if "mode" in W.files else "", "results": results, "thesis_test": thesis}
     (out / "scores.json").write_text(json.dumps(summary, indent=2))
