@@ -54,6 +54,9 @@ PFIELD_SIGMA = 8.0            # lateral correlation (traces) of the realization 
 SEED         = 20261124
 CONDITION_ON_WELLS = False    # True: also feed kriged well maps (from the 300 pseudo-wells) as input channels
 COND_WELLS, COND_RANGE, COND_NUGGET = 300, 3200.0, 0.05   # well set, kriging range (traces), nugget for those maps
+RESIDUAL_PRIOR = True         # with CONDITION_ON_WELLS: the network starts from the kriged prior and learns corrections
+CAND_CALIB = True             # shift P(success) on the logit scale to fit the validation blocks' candidates (>= 40 needed)
+TTA = True                    # average predictions over the 4 lateral flips
 SMOKE = os.environ.get("PHASE1_SMOKE") == "1"   # tiny CPU run used to test this notebook
 if SMOKE:
     FOLDS, N_MEMBERS, STEPS, BATCH, PATCH, INFER_PATCH, BASE_CH = [0], 2, 6, 2, 32, 64, 4
@@ -106,7 +109,8 @@ if IN_COLAB:
             raise RuntimeError(f"{name}: got {got} bytes, expected {size}. Run this cell again.")
         print(f"  done in {time.time() - t1:.0f} s")
     UNZIP, TMP = Path("/content/bundle"), Path("/content/phase1_real")
-NAME = "unetc" if CONDITION_ON_WELLS else "unet"    # model name in every score table
+RESIDUAL_PRIOR = RESIDUAL_PRIOR and CONDITION_ON_WELLS
+NAME = "unetr" if RESIDUAL_PRIOR else "unetc" if CONDITION_ON_WELLS else "unet"   # model name in every score table
 OUT = WORK / f"{NAME}_out"; OUT.mkdir(parents=True, exist_ok=True)
 
 def find(pattern, required=True):
@@ -201,8 +205,8 @@ class UNet3D(nn.Module):
             x = self.d[i](torch.cat([self.up[i](x), skips[i]], 1))
         return self.head(x)
 
-CIN = 5 if CONDITION_ON_WELLS else 2
-COND = None   # (il, xl, 3): kriged thickness mean, its std, kriged reservoir centre (network depth index); per fold
+CIN = 6 if CONDITION_ON_WELLS else 2
+COND = None   # (il, xl, 4): kriged thickness mean and std, kriged reservoir centre (network depth index) and std; per fold
 zidx = np.arange(L, dtype=np.float32)
 
 def to_input(sp, cp=None):  # (B, il, xl, L) seismic [+ (B, il, xl, 3) maps] -> (B, CIN, il, xl, L) tensor
@@ -212,9 +216,25 @@ def to_input(sp, cp=None):  # (B, il, xl, L) seismic [+ (B, il, xl, 3) maps] -> 
     if CONDITION_ON_WELLS:
         c = torch.from_numpy(np.ascontiguousarray(cp, dtype=np.float32))
         ch += [(c[..., 0:1] / 40).expand_as(b), (c[..., 1:2] / 40).expand_as(b),
-               ((torch.from_numpy(zidx).view(1, 1, 1, -1) - c[..., 2:3]) / 20).clamp(-5, 5).expand_as(b)]
+               ((torch.from_numpy(zidx).view(1, 1, 1, -1) - c[..., 2:3]) / 20).clamp(-5, 5).expand_as(b),
+               (c[..., 3:4] / 20).expand_as(b)]
     return torch.stack(ch, 1).to(DEV)
 
+def prior_logits(cp):
+    """Class logits whose softmax gives the kriged prior: P(reservoir) = P(thickness > 2 |z - centre|) with
+    thickness ~ N(mean, std) and the centre's own uncertainty; the other classes share the rest equally."""
+    c = torch.from_numpy(np.ascontiguousarray(cp, dtype=np.float32)).to(DEV)
+    z = torch.from_numpy(zidx).to(DEV).view(1, 1, 1, -1)
+    tm, ts, zm, zs = c[..., 0:1], c[..., 1:2], c[..., 2:3], c[..., 3:4]
+    d = (z - zm).abs() + 0.5
+    p0 = (1 - torch.special.ndtr((2 * d - tm) / torch.sqrt(ts ** 2 + 4 * zs ** 2 + 1.0))).clamp(1e-4, 1 - 1e-4)
+    out = torch.log((1 - p0) / max(K - len(res_classes), 1)).unsqueeze(1).repeat(1, K, 1, 1, 1)
+    out[:, res_classes] = (torch.log(p0) - np.log(len(res_classes))).unsqueeze(1)
+    return out
+
+def logits_of(net, sp, cp):
+    lg = net(to_input(sp, cp)).float()
+    return lg + prior_logits(cp) if RESIDUAL_PRIOR else lg
 def cond_maps(fold):
     """Kriged maps from the fold's pseudo-wells (COND_WELLS of them). Each block's values come from the wells outside that
     block and its buffer, so training blocks see well information at the same distances as the test blocks."""
@@ -223,7 +243,7 @@ def cond_maps(fold):
     t = ind.sum(1).astype(float); has = t > 0
     zc = np.array([np.nonzero(r)[0].mean() if r.any() else np.nan for r in ind]) + off
     xy = np.column_stack([il, xl]).astype(float); buf = int(split["buffer_traces"])
-    M = np.zeros((n_il, n_xl, 3), np.float32)
+    M = np.zeros((n_il, n_xl, 4), np.float32)
     for b in split["blocks"]:
         near = (il >= b["il0"] - buf) & (il < b["il1"] + buf) & (xl >= b["xl0"] - buf) & (xl < b["xl1"] + buf)
         ii, xx = np.meshgrid(np.arange(b["il0"], b["il1"]), np.arange(b["xl0"], b["xl1"]), indexing="ij")
@@ -231,8 +251,12 @@ def cond_maps(fold):
         s1, s2 = ~near, ~near & has
         tm = np.clip(ok_weights(xy[s1], tg, COND_RANGE, COND_NUGGET) @ t[s1], 0, None)
         ts = np.sqrt(ok_variance(xy[s1], tg, COND_RANGE, COND_NUGGET, float(t[s1].var())))
-        zm = ok_weights(xy[s2], tg, COND_RANGE, COND_NUGGET) @ zc[s2] if s2.sum() >= 2 else np.full(len(tg), L / 2)
-        M[b["il0"]:b["il1"], b["xl0"]:b["xl1"]] = np.stack([tm, ts, zm], -1).reshape(ii.shape + (3,))
+        if s2.sum() >= 2:
+            zm = ok_weights(xy[s2], tg, COND_RANGE, COND_NUGGET) @ zc[s2]
+            zs = np.sqrt(ok_variance(xy[s2], tg, COND_RANGE, COND_NUGGET, float(zc[s2].var())))
+        else:
+            zm, zs = np.full(len(tg), L / 2), np.full(len(tg), L / 4)
+        M[b["il0"]:b["il1"], b["xl0"]:b["xl1"]] = np.stack([tm, ts, zm, zs], -1).reshape(ii.shape + (4,))
     return M
 
 # %%
@@ -261,7 +285,7 @@ def val_loss(net, vx, vy, vc):
     net.eval(); tot = n = 0.0
     with torch.no_grad(), torch.autocast(DEV, enabled=AMP):
         for k in range(0, len(vx), BATCH):
-            lg = net(to_input(vx[k:k + BATCH], vc[k:k + BATCH])).float()
+            lg = logits_of(net, vx[k:k + BATCH], vc[k:k + BATCH])
             y = torch.from_numpy(vy[k:k + BATCH].astype(np.int64)).to(DEV)
             m = (y != 255).sum().item()
             if m:
@@ -274,14 +298,19 @@ def train_member(fold, member, train_ok, val_cols_mask, log):
     v_any, v_res = column_pool(val_cols_mask), column_pool(val_cols_mask & res_col)
     vx, vy, vc = sample_patches(np.random.default_rng([SEED, fold, 999]), N_VAL_PATCH, v_any, v_res, val_cols_mask, PATCH, False)
     net = UNet3D(CIN, K, BASE_CH).to(DEV)
+    if RESIDUAL_PRIOR:   # start exactly at the prior; training learns the corrections
+        nn.init.zeros_(net.head.weight); nn.init.zeros_(net.head.bias)
     opt = torch.optim.AdamW(net.parameters(), lr=LR, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=LR, total_steps=STEPS, pct_start=0.1)
     scaler = torch.amp.GradScaler(enabled=AMP)
-    best, best_state, t0 = np.inf, None, time.time()
+    t0 = time.time()
+    best = val_loss(net, vx, vy, vc)   # step 0 is a candidate too: with the prior, "no correction" can win
+    best_state = {k: v.detach().cpu().clone() for k, v in net.state_dict().items()}
+    print(f"fold {fold} member {member} step 0: val {best:.4f}")
     for step in range(1, STEPS + 1):
         xb, yb, cb = sample_patches(rng, BATCH, cols_any, cols_res, train_ok, PATCH)
         with torch.autocast(DEV, enabled=AMP):
-            loss = F.cross_entropy(net(to_input(xb, cb)).float(), torch.from_numpy(yb.astype(np.int64)).to(DEV), ignore_index=255)
+            loss = F.cross_entropy(logits_of(net, xb, cb), torch.from_numpy(yb.astype(np.int64)).to(DEV), ignore_index=255)
         opt.zero_grad(set_to_none=True); scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); sched.step()
         if step % VAL_EVERY == 0 or step == STEPS:
             vl = val_loss(net, vx, vy, vc)
@@ -301,13 +330,28 @@ def predict_reservoir(net):
     with torch.no_grad(), torch.autocast(DEV, enabled=AMP):
         for i0 in starts(n_il):
             for x0 in starts(n_xl):
-                sp = seis[i0:i0 + P, x0:x0 + P][None]
-                cp = COND[i0:i0 + P, x0:x0 + P][None] if CONDITION_ON_WELLS else None
-                pr = torch.softmax(net(to_input(sp, cp)).float(), 1)[0, res_classes].sum(0).cpu().numpy()
+                sp0 = seis[i0:i0 + P, x0:x0 + P][None]
+                cp0 = COND[i0:i0 + P, x0:x0 + P][None] if CONDITION_ON_WELLS else None
+                flips = [(False, False), (True, False), (False, True), (True, True)] if TTA else [(False, False)]
+                pr = 0
+                for fi, fx in flips:
+                    sl = (slice(None), slice(None, None, -1) if fi else slice(None), slice(None, None, -1) if fx else slice(None))
+                    sp = np.ascontiguousarray(sp0[sl]); cp = np.ascontiguousarray(cp0[sl]) if cp0 is not None else None
+                    q = torch.softmax(logits_of(net, sp, cp), 1)[0, res_classes].sum(0).cpu().numpy()
+                    pr = pr + q[(sl[1], sl[2])] / len(flips)
+                sp = sp0
                 ww = w2[:sp.shape[1], :sp.shape[2]]
                 acc[i0:i0 + P, x0:x0 + P] += pr * ww; wsum[i0:i0 + P, x0:x0 + P] += ww
     net.train()
     return (acc / wsum)[:, :, off:off + (z1 - z0)]
+
+def fit_shift(p, y, penalty=0.02):
+    """Intercept-only recalibration: p' = sigmoid(logit(p) + b), b pulled weakly towards 0. One parameter,
+    because a validation set of ~100 candidates cannot support a slope as well (a 2-parameter fit overfitted)."""
+    from scipy.optimize import minimize_scalar
+    x = np.log(np.clip(p, 1e-6, 1 - 1e-6) / np.clip(1 - p, 1e-6, 1)).astype(np.float64)
+    f = lambda b: np.mean(np.logaddexp(0, x + b) - y * (x + b)) + penalty * b * b
+    return float(minimize_scalar(f, bounds=(-4, 4), method="bounded").x)
 
 def fit_platt(p, y):
     """p' = sigmoid(a * logit(p) + b), fitted by bounded L-BFGS with a weak pull towards (1, 0).
@@ -393,6 +437,34 @@ for fold in FOLDS:
                         p=Pmean[ti, tx].astype(np.float16), window=np.array([z0, z1]))
     del Ps, Pmean
     cache = OUT / "cache" / f"{NAME}_f{fold}.npz"
+    if CAND_CALIB:
+        # P(success) on the validation blocks' candidates from the same realizations -> Platt fit -> applied to the
+        # test candidates. Written as scoring.py's model cache, so scoring uses the recalibrated values.
+        from scoring import success_counts
+        spc = dec["candidate_spacing_traces"]; lat = np.zeros((n_il, n_xl), bool); lat[spc // 2::spc, spc // 2::spc] = True
+        ci, cx = np.nonzero(lat & test); vci, vcx = np.nonzero(lat & vtest & keep_test)
+        Hh, Aa = dec["net_thickness_samples"], dec["min_footprint_traces"]
+        yv = (success_counts(res_window, Hh, Aa)[vci, vcx] >= Hh).astype(float)
+        hit_t, hit_v, vols = np.zeros(ci.size), np.zeros(vci.size), []
+        mres = np.zeros(res_window.shape, np.float32)
+        btest = [b for b in split["blocks"] if b["fold"] == fold]
+        files = sorted(TMP.glob("real_*.npy"))
+        for f in files:
+            r = np.load(f) > 0; sc = success_counts(r, Hh, Aa)
+            hit_t += sc[ci, cx] >= Hh; hit_v += sc[vci, vcx] >= Hh; mres += r
+            vols.append([sc[b["il0"]:b["il1"], b["xl0"]:b["xl1"]].mean() for b in btest])
+        pt, pv = hit_t / len(files), hit_v / len(files); mres /= len(files)
+        ca, cb2 = (1.0, fit_shift(np.clip(pv, 0.02, 0.98), yv)) if vci.size >= 40 else (1.0, 0.0)
+        calib.append({"candidate_level": True, "platt_a": ca, "platt_b": cb2, "n_val_candidates": int(vci.size),
+                      "val_base_rate": float(yv.mean()), "val_brier_before": float(((pv - yv) ** 2).mean()),
+                      "val_brier_after": float(((apply_platt(np.clip(pv, 0.02, 0.98), ca, cb2) - yv) ** 2).mean())})
+        print(f"candidate calibration on {vci.size} validation candidates: a={ca:.2f} b={cb2:.2f}, val Brier "
+              f"{calib[-1]['val_brier_before']:.3f} -> {calib[-1]['val_brier_after']:.3f}")
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(cache, ci=ci, cx=cx, p_model=apply_platt(np.clip(pt, 0.02, 0.98), ca, cb2), mean_res=mres.astype(np.float16),
+                 method=f"realizations (n={len(files)}), recalibrated on validation candidates (Platt a={ca:.2f}, b={cb2:.2f})",
+                 vol_real=np.array(vols))
+        del mres
     for tag, wp in well_sets(fold).items():
         run_scoring(fold, tag, wp, cache)
         sj = json.loads((OUT / "scores" / f"{NAME}_{tag}_f{fold}" / "scores.json").read_text())["results"][NAME]
@@ -431,7 +503,8 @@ for r in rows:
           f"{r[6]:+8.4f} [{r[7][0]:+.4f}, {r[7][1]:+.4f}] {r[8]:+8.4f} [{r[9][0]:+.4f}, {r[9][1]:+.4f}]")
 (OUT / "summary.json").write_text(json.dumps({"folds": FOLDS, "settings": {k: globals()[k] for k in
     ["N_MEMBERS", "STEPS", "BATCH", "PATCH", "BASE_CH", "LR", "R_PER_MEMBER", "PFIELD_SIGMA", "SEED"]},
-    "rows": rows}, indent=2, default=float))
+    "rows": rows, "flags": {"CONDITION_ON_WELLS": CONDITION_ON_WELLS, "RESIDUAL_PRIOR": RESIDUAL_PRIOR, "TTA": TTA,
+                            "CAND_CALIB": CAND_CALIB, "COND_WELLS": COND_WELLS}}, indent=2, default=float))
 print("\nThe U-Net is the same model whatever the well set: the rows differ in the baseline it is paired with and in "
       "the distance/lineament covariates. ik_mapblk with 300 wells is the information-matched, strongest comparison.")
 

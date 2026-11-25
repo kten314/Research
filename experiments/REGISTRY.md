@@ -1,0 +1,29 @@
+# Test-set registry — Parihaka split-v1
+
+Every time a model's predictions on the **test folds** of split-v1 are looked at, it is logged here,
+before the result is known where possible. The point: if we try many variants and report the best,
+the test folds stop being a fair test. With this log, a reader can see how many looks there were.
+
+## Rules
+1. Design choices (architecture, channels, steps, calibration, P-field settings) are made on the
+   **validation blocks** inside the training folds and on the synthetic **tuning** scenarios
+   (`easy`, `faulted`, `pinchout`). Never on test-fold scores.
+2. A variant is run on the test folds only after it is written down here with its settings.
+3. All looked-at variants are reported, not only the best. The gate (decision spec §10) is decided on the
+   variant registered as *final* before its test run, or with a multiple-comparison note if several were run.
+4. Baselines are not tuned on test folds either; the one benchmark change (leave-one-block-out range
+   selection, v1.0) was made because leave-one-well-out matches the wrong distances, and it is reported
+   next to the old one.
+5. Synthetic held-out scenarios (`noisy`, `parihaka_like`) are scored once, for the final variant.
+
+## Log
+| # | date | variant | settings | why | test result (pooled) |
+|---|---|---|---|---|---|
+| 1 | 2026-11-24 | map benchmark (LOO) 5/15/40 | `baseline_ik --mode map` | distance-only benchmark | §15 |
+| 2 | 2026-11-24 | seismic-attribute RK 5/15/40 | `--attributes` | seismic baseline | §16 |
+| 3 | 2026-11-25 | map benchmark, 300 wells (LOO) | dense information-matched | U-Net comparison | Brier 0.105, AUC 0.92 |
+| 4 | 2026-11-25 | map benchmark, block CV, 5/15/40/300 | `--cv blocks` | LOO picks ranges for the wrong distances | §15b |
+| 5 | 2026-11-25 | seismic-attribute RK, block CV | `--cv blocks --attributes` | same fix for the seismic baseline | §15b |
+| 6 | 2026-11-25 | `unet` v1 (seismic only) | 3 members x 1200 steps, voxel Platt, P-field 8 | first network | As run: fold 2 had two diverged calibration fits (AUC 0.46, Brier 0.20; pooled AUC 0.70, Brier 0.165). After re-running fold 2 from the same saved networks with the bounded fit: pooled **Brier 0.148, AUC 0.78, ECE 0.056, regret 0.104**; vs block-CV map at 300 wells Δ Brier +0.093 [+0.053, +0.146]; at 5 wells +0.009 [−0.047, +0.070]. Per fold AUC 0.90 / 0.84 / 0.90 / 0.72. |
+| 6b | 2026-11-25 | stack `unet` + block-CV map (300 and 40 wells) | leave-one-fold-out logistic stack | does the network add anything to kriging? | No: Δ Brier vs the map +0.021 [−0.000, +0.054] (300), +0.022 [+0.000, +0.051] (40) |
+| 7 | planned | `unetr` (seismic + kriged maps from 300 wells, residual prior, candidate-level calibration) | 3 x 1200, CAND_CALIB | registered as the **next final candidate** | — |
