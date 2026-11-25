@@ -25,12 +25,13 @@
 #    `unet_out/` — download `unet_out.zip`.
 #
 # **How to run on Google Colab** (if Kaggle's GPU queue is stuck)
-# 1. In Google Drive, make a folder **`phase1_colab`** in *My Drive* and upload the same three files into it:
-#    `parihaka_data_train.npz`, `parihaka_labels_train.npz`, `phase1_kaggle.zip` (leave the zip zipped).
-# 2. Open this notebook in Colab (*File → Upload notebook*), then *Runtime → Change runtime type → T4 GPU*.
-# 3. *Runtime → Run all*, and allow Drive access when asked. Keep the tab open (the free tier stops when it is
-#    closed or left idle too long). Models and scores are saved to `phase1_colab/unet_out` on Drive as they
-#    finish, so if Colab disconnects, just *Run all* again: finished members and folds are skipped.
+# 1. Open `unet_ensemble_colab.ipynb` in Colab (*File → Upload notebook*). That version carries the code bundle
+#    inside it and downloads the Parihaka files from Mendeley Data itself (sizes are checked), so nothing else
+#    needs uploading.
+# 2. *Runtime → Change runtime type → T4 GPU*, then *Runtime → Run all*, and allow Drive access when asked.
+# 3. Keep the tab open (the free tier stops when it is closed or left idle too long). Models and scores are
+#    saved to `My Drive/phase1_colab/unet_out` as they finish, so if Colab disconnects, just *Run all* again:
+#    finished members and folds are skipped. Without Drive access it still runs, saving to `/content/unet_out`.
 #
 # Quick check first? Set `FOLDS = [3]` and `STEPS = 300` in the settings cell and run interactively.
 
@@ -68,19 +69,41 @@ WORK = Path(os.environ.get("PHASE1_WORK", "/kaggle/working"))
 TMP = Path(os.environ.get("PHASE1_TMP", "/tmp/phase1_real"))
 UNZIP = WORK / "bundle"
 IN_COLAB = "google.colab" in sys.modules
+# Parihaka on Mendeley Data (doi 10.17632/gnvyh3msrj.1): the exact files used for every baseline
+MENDELEY = {"parihaka_data_train.npz": ("2777ae64-68e3-4cb0-aae4-588b30b7009c", 1715555445),
+            "parihaka_labels_train.npz": ("0a0ac0af-10ab-47c3-83ac-f38fb0090d4a", 7160425)}
 if IN_COLAB:
-    from google.colab import drive
-    drive.mount("/content/drive")
-    DRIVE_DIR = Path("/content/drive/MyDrive/phase1_colab")
-    if not DRIVE_DIR.is_dir():
-        raise FileNotFoundError("Make a folder 'phase1_colab' in My Drive with the three input files")
+    import base64, urllib.request
     INPUT = Path("/content/input"); INPUT.mkdir(exist_ok=True)
-    for f in DRIVE_DIR.iterdir():   # local copies: reading 1.7 GB straight from Drive is slow
+    WORK = Path("/content")
+    try:
+        from google.colab import drive
+        drive.mount("/content/drive")
+        WORK = Path("/content/drive/MyDrive/phase1_colab"); WORK.mkdir(parents=True, exist_ok=True)
+    except Exception as e:
+        print("Drive not mounted (", e, ") -> outputs go to /content/unet_out and are lost if Colab disconnects")
+    for f in (WORK.iterdir() if WORK != Path("/content") else []):   # inputs already on Drive: copy locally
         if f.is_file() and (f.suffix == ".npz" or f.name == "phase1_kaggle.zip"):
             dst = INPUT / f.name
             if not dst.exists() or dst.stat().st_size != f.stat().st_size:
                 print("copying", f.name, "from Drive ..."); shutil.copy(f, dst)
-    WORK, UNZIP, TMP = DRIVE_DIR, Path("/content/bundle"), Path("/content/phase1_real")
+    if not (INPUT / "phase1_kaggle.zip").exists() and globals().get("BUNDLE_B64"):
+        (INPUT / "phase1_kaggle.zip").write_bytes(base64.b64decode(BUNDLE_B64))
+    for name, (fid, size) in MENDELEY.items():
+        dst = INPUT / name
+        if (dst.exists() and dst.stat().st_size == size) or (not dst.exists() and any(
+                f.name != name for f in INPUT.glob("*" + name.split("_", 1)[1]))):
+            continue   # already here (or another copy of it was supplied, e.g. through Drive)
+        url = f"https://data.mendeley.com/public-files/datasets/gnvyh3msrj/files/{fid}/file_downloaded"
+        print(f"downloading {name} ({size / 1e9:.2f} GB) from Mendeley Data ...", flush=True); t1 = time.time()
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=120) as r, open(dst, "wb") as fo:
+            shutil.copyfileobj(r, fo, 16 << 20)
+        got = dst.stat().st_size
+        if got != size:
+            raise RuntimeError(f"{name}: got {got} bytes, expected {size}. Run this cell again.")
+        print(f"  done in {time.time() - t1:.0f} s")
+    UNZIP, TMP = Path("/content/bundle"), Path("/content/phase1_real")
 OUT = WORK / "unet_out"; OUT.mkdir(parents=True, exist_ok=True)
 
 def find(pattern, required=True):
