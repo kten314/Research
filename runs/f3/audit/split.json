@@ -1,0 +1,186 @@
+{
+  "shape_il_xl_z": [
+    601,
+    901,
+    255
+  ],
+  "grid": [
+    4,
+    4
+  ],
+  "buffer_traces": 32,
+  "n_folds": 4,
+  "seed": 20261124,
+  "reservoir_classes": [
+    "Scruff"
+  ],
+  "eval_window_samples": [
+    0,
+    255
+  ],
+  "H": 20,
+  "A": 25,
+  "blocks": [
+    {
+      "block": "B00",
+      "il0": 0,
+      "il1": 150,
+      "xl0": 0,
+      "xl1": 225,
+      "fold": 3,
+      "has_reservoir": true,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B01",
+      "il0": 0,
+      "il1": 150,
+      "xl0": 225,
+      "xl1": 450,
+      "fold": 1,
+      "has_reservoir": true,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B02",
+      "il0": 0,
+      "il1": 150,
+      "xl0": 450,
+      "xl1": 675,
+      "fold": 1,
+      "has_reservoir": true,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B03",
+      "il0": 0,
+      "il1": 150,
+      "xl0": 675,
+      "xl1": 901,
+      "fold": 1,
+      "has_reservoir": true,
+      "high_discontinuity": true
+    },
+    {
+      "block": "B10",
+      "il0": 150,
+      "il1": 300,
+      "xl0": 0,
+      "xl1": 225,
+      "fold": 2,
+      "has_reservoir": true,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B11",
+      "il0": 150,
+      "il1": 300,
+      "xl0": 225,
+      "xl1": 450,
+      "fold": 0,
+      "has_reservoir": true,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B12",
+      "il0": 150,
+      "il1": 300,
+      "xl0": 450,
+      "xl1": 675,
+      "fold": 0,
+      "has_reservoir": true,
+      "high_discontinuity": true
+    },
+    {
+      "block": "B13",
+      "il0": 150,
+      "il1": 300,
+      "xl0": 675,
+      "xl1": 901,
+      "fold": 3,
+      "has_reservoir": false,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B20",
+      "il0": 300,
+      "il1": 450,
+      "xl0": 0,
+      "xl1": 225,
+      "fold": 3,
+      "has_reservoir": true,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B21",
+      "il0": 300,
+      "il1": 450,
+      "xl0": 225,
+      "xl1": 450,
+      "fold": 0,
+      "has_reservoir": true,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B22",
+      "il0": 300,
+      "il1": 450,
+      "xl0": 450,
+      "xl1": 675,
+      "fold": 2,
+      "has_reservoir": true,
+      "high_discontinuity": true
+    },
+    {
+      "block": "B23",
+      "il0": 300,
+      "il1": 450,
+      "xl0": 675,
+      "xl1": 901,
+      "fold": 0,
+      "has_reservoir": false,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B30",
+      "il0": 450,
+      "il1": 601,
+      "xl0": 0,
+      "xl1": 225,
+      "fold": 3,
+      "has_reservoir": false,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B31",
+      "il0": 450,
+      "il1": 601,
+      "xl0": 225,
+      "xl1": 450,
+      "fold": 2,
+      "has_reservoir": false,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B32",
+      "il0": 450,
+      "il1": 601,
+      "xl0": 450,
+      "xl1": 675,
+      "fold": 1,
+      "has_reservoir": false,
+      "high_discontinuity": false
+    },
+    {
+      "block": "B33",
+      "il0": 450,
+      "il1": 601,
+      "xl0": 675,
+      "xl1": 901,
+      "fold": 2,
+      "has_reservoir": false,
+      "high_discontinuity": true
+    }
+  ],
+  "hash": "c306d22f0d28d145"
+}

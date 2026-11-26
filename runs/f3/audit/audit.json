@@ -1,0 +1,215 @@
+{
+  "inputs": {
+    "seismic": "/tmp/f3/f3_seismic.npy",
+    "labels": "/tmp/f3/f3_labels.npy",
+    "reused_maps_from": null
+  },
+  "shape_il_xl_z": [
+    601,
+    901,
+    255
+  ],
+  "eval_window_samples": [
+    0,
+    255
+  ],
+  "amplitude": {
+    "dtype": "float32",
+    "nonfinite_fraction_sampled": 0.0,
+    "percentiles": {
+      "0.1": -1.0,
+      "1": -0.6544642651081085,
+      "5": -0.32928117364645004,
+      "50": 0.007613202091306448,
+      "95": 0.330123516917228,
+      "99": 0.5730178380012512,
+      "99.9": 0.9319612426161773
+    },
+    "mean": 0.0017914077064571858,
+    "std": 0.21166392074831622,
+    "abs_max_sampled": 1.0,
+    "fraction_at_abs_max_sampled": 0.002998,
+    "zero_fraction_sampled": 0.0039585
+  },
+  "label_base": 0,
+  "classes": [
+    {
+      "class": "Upper North Sea",
+      "label_value": 0,
+      "voxels": 34398925,
+      "fraction": 0.24911818278828518,
+      "z_first": 0,
+      "z_last": 109,
+      "mean_abs_amp": 0.13540479122234497,
+      "rms_amp": 0.17707790091181755,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Middle North Sea",
+      "label_value": 1,
+      "voxels": 15112086,
+      "fraction": 0.10944223990895895,
+      "z_first": 1,
+      "z_last": 159,
+      "mean_abs_amp": 0.2267014149425534,
+      "rms_amp": 0.2827352681460538,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Lower North Sea",
+      "label_value": 2,
+      "voxels": 68514984,
+      "fraction": 0.4961878404004903,
+      "z_first": 15,
+      "z_last": 254,
+      "mean_abs_amp": 0.11790174711147239,
+      "rms_amp": 0.1756796040338636,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Rijnland/Chalk",
+      "label_value": 3,
+      "voxels": 8778614,
+      "fraction": 0.06357502064613355,
+      "z_first": 65,
+      "z_last": 254,
+      "mean_abs_amp": 0.2608016999290709,
+      "rms_amp": 0.35163468816841903,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Scruff",
+      "label_value": 4,
+      "voxels": 8699572,
+      "fraction": 0.06300259579843985,
+      "z_first": 118,
+      "z_last": 254,
+      "mean_abs_amp": 0.19095480014496083,
+      "rms_amp": 0.25992779250530557,
+      "sand_prone": true,
+      "mixed": false
+    },
+    {
+      "class": "Zechstein",
+      "label_value": 5,
+      "voxels": 2578574,
+      "fraction": 0.0186741204576922,
+      "z_first": 129,
+      "z_last": 254,
+      "mean_abs_amp": 0.14128332179393083,
+      "rms_amp": 0.20328214658965385,
+      "sand_prone": false,
+      "mixed": false
+    }
+  ],
+  "sand_prone_thickness": {
+    "traces_with_any_sand_prone": 0.3982042507770069,
+    "total_sand_samples_per_trace_given_any": {
+      "10": 7.0,
+      "25": 14.0,
+      "50": 31.0,
+      "75": 63.0,
+      "90": 92.0
+    },
+    "longest_run_samples_given_any": {
+      "10": 7.0,
+      "25": 14.0,
+      "50": 31.0,
+      "75": 63.0,
+      "90": 92.0
+    },
+    "with_mixed_traces_with_any": 0.3982042507770069
+  },
+  "connected_bodies": 102,
+  "cc_stride": 1,
+  "base_rate_by_A_then_H": {
+    "1": {
+      "5": 0.3874074074074074,
+      "10": 0.33925925925925926,
+      "15": 0.2985185185185185,
+      "20": 0.25925925925925924,
+      "25": 0.24,
+      "40": 0.16074074074074074
+    },
+    "25": {
+      "5": 0.3874074074074074,
+      "10": 0.33925925925925926,
+      "15": 0.2985185185185185,
+      "20": 0.25925925925925924,
+      "25": 0.24,
+      "40": 0.16074074074074074
+    },
+    "100": {
+      "5": 0.3874074074074074,
+      "10": 0.33925925925925926,
+      "15": 0.2985185185185185,
+      "20": 0.25925925925925924,
+      "25": 0.24,
+      "40": 0.16074074074074074
+    },
+    "400": {
+      "5": 0.3874074074074074,
+      "10": 0.33925925925925926,
+      "15": 0.2985185185185185,
+      "20": 0.25925925925925924,
+      "25": 0.24,
+      "40": 0.16074074074074074
+    }
+  },
+  "selected": {
+    "H": 20,
+    "A": 25,
+    "base_rate": 0.25925925925925924
+  },
+  "reservoir_classes": [
+    "Scruff"
+  ],
+  "folds": [
+    {
+      "fold": 0,
+      "blocks": 4,
+      "reservoir_blocks": 3,
+      "high_disc_blocks": 1,
+      "both": 1,
+      "candidates": 338,
+      "base_rate": 0.23076923076923078
+    },
+    {
+      "fold": 1,
+      "blocks": 4,
+      "reservoir_blocks": 3,
+      "high_disc_blocks": 1,
+      "both": 1,
+      "candidates": 334,
+      "base_rate": 0.26047904191616766
+    },
+    {
+      "fold": 2,
+      "blocks": 4,
+      "reservoir_blocks": 2,
+      "high_disc_blocks": 2,
+      "both": 1,
+      "candidates": 348,
+      "base_rate": 0.25287356321839083
+    },
+    {
+      "fold": 3,
+      "blocks": 4,
+      "reservoir_blocks": 2,
+      "high_disc_blocks": 0,
+      "both": 0,
+      "candidates": 330,
+      "base_rate": 0.29393939393939394
+    }
+  ],
+  "split_hash": "c306d22f0d28d145",
+  "notes": [
+    "Labels are 0-based; class i in the config = label value i+0.",
+    "Only 3 blocks have both reservoir and a high-discontinuity flag: the thesis test (does uncertainty track discontinuities?) has little data on this volume."
+  ],
+  "runtime_s": 14.2
+}

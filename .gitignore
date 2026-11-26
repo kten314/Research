@@ -9,3 +9,4 @@ synth/
 .DS_Store
 __pycache__/
 *.pyc
+data_f3/
