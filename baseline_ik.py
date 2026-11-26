@@ -48,7 +48,7 @@ def ok_weights(xy_wells, xy_targets, a, nugget, chunk=None):
     D = np.sqrt(((xy_wells[:, None, :] - xy_wells[None, :, :]) ** 2).sum(-1))
     K = np.ones((n + 1, n + 1)); K[:n, :n] = cov(D, a, nugget); K[n, n] = 0.0
     Kinv = np.linalg.inv(K)
-    chunk = chunk or max(2000, int(2e7 // max(n, 1)))   # bounds memory with many wells; values do not depend on it
+    chunk = chunk or max(2000, int(4e7 // max(n * xy_wells.shape[1], 1)))   # bounds memory; values do not depend on it
     out = np.empty((len(xy_targets), n), np.float32)
     for s in range(0, len(xy_targets), chunk):
         t = xy_targets[s:s + chunk]
@@ -64,7 +64,7 @@ def ok_variance(xy_wells, xy_targets, a, nugget, sill, chunk=None):
     D = np.sqrt(((xy_wells[:, None, :] - xy_wells[None, :, :]) ** 2).sum(-1))
     K = np.ones((n + 1, n + 1)); K[:n, :n] = cov(D, a, nugget); K[n, n] = 0.0
     Kinv = np.linalg.inv(K)
-    chunk = chunk or max(2000, int(2e7 // max(n, 1)))
+    chunk = chunk or max(2000, int(4e7 // max(n * xy_wells.shape[1], 1)))
     out = np.empty(len(xy_targets), np.float32)
     for s in range(0, len(xy_targets), chunk):
         t = xy_targets[s:s + chunk]
@@ -178,22 +178,57 @@ def run_map_mode(a, xy, ind, shape, out, rng):
     ii, xx = np.meshgrid(np.arange(n_il), np.arange(n_xl), indexing="ij")
     tg = np.column_stack([ii.ravel(), xx.ravel()]).astype(float)
     maps = load_attributes(a.attributes, sorted(set(a.thickness_attrs + a.depth_attrs))) if a.attributes else {}
+    # coordinates per path-cost weight beta (REGISTRY #11); beta 0 = straight-line distance (the benchmark)
+    coords = {0.0: (xy, tg)}
+    geo_info = {}
+    if getattr(a, "geo_lineament", None):
+        assert not maps, "geology-path distance is a wells-only variant (no attribute drift)"
+        from geo_distance import embed
+        lin = np.load(a.geo_lineament)
+        for b in a.geo_betas:
+            if b > 0:
+                E, geo_info[str(b)] = embed(lin, b)
+                coords[float(b)] = (E[xy[:, 0].astype(int), xy[:, 1].astype(int)], E.reshape(-1, E.shape[-1]))
+    def pick(xy_sub, v, attrs):
+        """(beta, (subset, range), cv table) with the smallest CV error; folds always from the real positions."""
+        folds = a.folds_fn(xy_sub) if a.folds_fn else None
+        ff = (lambda q, f=folds: f) if folds is not None else None
+        best = None
+        for b, (cxy, _) in coords.items():
+            cxy_sub = cxy if xy_sub is xy else cxy[has]
+            key, table = select_rk(cxy_sub, v, maps, attrs, a.ranges, a.nugget, a.max_terms, ff)
+            err = min(table.values())
+            if best is None or err < best[0] - 1e-12:
+                best = (err, b, key, {f"beta{b:g}:{k}": e for k, e in table.items()})
+        return best[1:]
     # thickness: regression kriging on the chosen attributes (none = ordinary kriging)
-    (sub_t, a_t), cv_t = select_rk(xy, t_w, maps, a.thickness_attrs if maps else [], a.ranges, a.nugget, a.max_terms, a.folds_fn)
+    beta_t_geo, (sub_t, a_t), cv_t = pick(xy, t_w, a.thickness_attrs if maps else [])
+    xy_t, tg_t = coords[beta_t_geo]
     Xw = np.column_stack([maps[c][xy[:, 0].astype(int), xy[:, 1].astype(int)] for c in sub_t]) if sub_t else np.empty((len(t_w), 0))
     beta_t = drift_fit(Xw, t_w); res_t = t_w - drift_eval(beta_t, Xw)
     Xg = np.column_stack([maps[c].ravel() for c in sub_t]) if sub_t else np.empty((tg.shape[0], 0))
-    t_mean = (drift_eval(beta_t, Xg) + ok_weights(xy, tg, a_t, a.nugget) @ res_t).reshape(n_il, n_xl)
-    t_sd = np.sqrt(ok_variance(xy, tg, a_t, a.nugget, float(res_t.var()) or 1.0)).reshape(n_il, n_xl)
+    t_mean = (drift_eval(beta_t, Xg) + ok_weights(xy_t, tg_t, a_t, a.nugget) @ res_t).reshape(n_il, n_xl)
+    t_sd = np.sqrt(ok_variance(xy_t, tg_t, a_t, a.nugget, float(res_t.var()) or 1.0)).reshape(n_il, n_xl)
+    recal = None
+    if getattr(a, "recal_attributes", None):   # REGISTRY #12: learned sd multiplier, fitted on the training folds only
+        import kriging_recal as kr
+        assert not maps and beta_t_geo == 0.0, "recalibration is defined on the plain block-CV map"
+        recal, hi, fmaps = kr.train(xy, t_w, a.t_true, a.split, a.fold, None, a.nugget, a_t, np.load(a.recal_lineament),
+                                    a.recal_attributes, seed=a.seed)
+        Xg_r = kr.features(tg[:, 0].astype(int), tg[:, 1].astype(int), xy[:, 0].astype(int), xy[:, 1].astype(int), hi, fmaps)
+        mult = kr.multiplier(recal, Xg_r).reshape(n_il, n_xl)
+        recal["test_multiplier_quantiles"] = [float(q) for q in np.quantile(mult, [0.1, 0.5, 0.9])]
+        t_sd = t_sd * mult
     # depth of the reservoir interval, from wells that have reservoir
     if has.sum() >= 3:
-        (sub_z, a_z), cv_z = select_rk(xy[has], zc_w[has], maps, a.depth_attrs if maps else [], a.ranges, a.nugget, a.max_terms, a.folds_fn)
+        beta_z_geo, (sub_z, a_z), cv_z = pick(xy[has], zc_w[has], a.depth_attrs if maps else [])
+        xy_z, tg_z = coords[beta_z_geo][0][has], coords[beta_z_geo][1]
         Xwz = np.column_stack([maps[c][xy[has, 0].astype(int), xy[has, 1].astype(int)] for c in sub_z]) if sub_z else np.empty((int(has.sum()), 0))
         beta_z = drift_fit(Xwz, zc_w[has]); res_z = zc_w[has] - drift_eval(beta_z, Xwz)
         Xgz = np.column_stack([maps[c].ravel() for c in sub_z]) if sub_z else np.empty((tg.shape[0], 0))
-        zc = (drift_eval(beta_z, Xgz) + ok_weights(xy[has], tg, a_z, a.nugget) @ res_z).reshape(n_il, n_xl)
+        zc = (drift_eval(beta_z, Xgz) + ok_weights(xy_z, tg_z, a_z, a.nugget) @ res_z).reshape(n_il, n_xl)
     else:
-        sub_z, a_z, cv_z = (), max(a.ranges), {}
+        sub_z, a_z, cv_z, beta_z_geo = (), max(a.ranges), {}, 0.0
         zc = np.full((n_il, n_xl), np.nanmean(zc_w) if has.any() else nz / 2.0)
     z = np.arange(nz, dtype=np.float32)[None, None, :]
     mean_res = np.zeros(shape, np.float32)
@@ -208,7 +243,9 @@ def run_map_mode(a, xy, ind, shape, out, rng):
                        "and kriged reservoir depth; one contiguous interval per column"),
             "uses_seismic": uses, "thickness_drift": list(sub_t), "depth_drift": list(sub_z),
             "thickness_drift_coef": [float(b) for b in beta_t],
-            "range_thickness": a_t, "range_depth": a_z, "loo_thickness_sq_err": cv_t, "loo_depth_sq_err": cv_z,
+            "range_thickness": a_t, "range_depth": a_z,
+            "sd_recalibration": recal,
+            "path_cost_beta_thickness": beta_t_geo, "path_cost_beta_depth": beta_z_geo, "path_embedding": geo_info, "loo_thickness_sq_err": cv_t, "loo_depth_sq_err": cv_z,
             "range_at_grid_edge": a_t in (min(a.ranges), max(a.ranges))}
 
 
@@ -253,6 +290,12 @@ def main():
     ap.add_argument("--cv", choices=["loo", "blocks"], default="loo",
                     help="map mode: choose ranges/drifts by leave-one-well-out (default, the frozen benchmark) or by "
                          "leave-one-block-out on the split's blocks (better for many wells: matches blind-block distances)")
+    ap.add_argument("--geo-lineament", help="lineament_map.npy: measure distance along the cheapest path on a cost map "
+                    "1 + beta x (lineament > 90th pct), beta chosen by CV from --geo-betas (map mode, REGISTRY #11)")
+    ap.add_argument("--geo-betas", type=float, nargs="+", default=[0, 1, 2, 5])
+    ap.add_argument("--recal-attributes", help="attribute folder: learn a thickness-sd multiplier from geology features on the "
+                    "training folds (blind re-kriging vs dense labels; REGISTRY #12). Needs --recal-lineament")
+    ap.add_argument("--recal-lineament", help="lineament_map.npy for --recal-attributes")
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--out", required=True)
     a = ap.parse_args()
     t0 = time.time()
@@ -268,6 +311,9 @@ def main():
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     split = json.loads(Path(a.split).read_text())
     a.folds_fn = (lambda q: block_folds(q, split, (n_il, n_xl))) if a.cv == "blocks" else None
+    if a.recal_attributes:   # dense truth thickness, used only on the training folds' blocks (kriging_recal.train)
+        a.t_true = lut[np.asarray(labels[:, :, z0:z1]).astype(np.int64)].sum(-1).astype(float)
+        a.split = split
 
     if a.mode == "map":
         info = run_map_mode(a, xy, ind, (n_il, n_xl, z1 - z0), out, np.random.default_rng([a.seed, a.fold]))
