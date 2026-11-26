@@ -57,6 +57,9 @@ COND_WELLS, COND_RANGE, COND_NUGGET = 300, 3200.0, 0.05   # well set, kriging ra
 RESIDUAL_PRIOR = False        # with CONDITION_ON_WELLS: start from the kriged prior and learn corrections (did worse in development; off)
 CAND_CALIB = True             # shift P(success) on the logit scale to fit the validation blocks' candidates (>= 40 needed)
 TTA = True                    # average predictions over the 4 lateral flips
+VAL_RULE = "fold"             # validation blocks: "fold" = all of fold f+1 (representative: folds were stratified),
+                              # or "most_reservoir" = the 2 of fold f+1 with most reservoir (v1 and unetc; success rate
+                              # in those pairs was 0.44-0.54 against 0.22-0.27 per fold, so not representative)
 SMOKE = os.environ.get("PHASE1_SMOKE") == "1"   # tiny CPU run used to test this notebook
 if SMOKE:
     FOLDS, N_MEMBERS, STEPS, BATCH, PATCH, INFER_PATCH, BASE_CH = [0], 2, 6, 2, 32, 64, 4
@@ -110,7 +113,7 @@ if IN_COLAB:
         print(f"  done in {time.time() - t1:.0f} s")
     UNZIP, TMP = Path("/content/bundle"), Path("/content/phase1_real")
 RESIDUAL_PRIOR = RESIDUAL_PRIOR and CONDITION_ON_WELLS
-NAME = "unetr" if RESIDUAL_PRIOR else "unetc" if CONDITION_ON_WELLS else "unet"   # model name in every score table
+NAME = ("unetr" if RESIDUAL_PRIOR else "unetc" if CONDITION_ON_WELLS else "unet") + ("f" if VAL_RULE == "fold" else "")
 OUT = WORK / f"{NAME}_out"; OUT.mkdir(parents=True, exist_ok=True)
 
 def find(pattern, required=True):
@@ -173,8 +176,13 @@ s /= s.std() + 1e-9; np.clip(s, -5, 5, out=s)
 seis = np.zeros((n_il, n_xl, L), np.float16); seis[:, :, :zp1 - zp0] = s; del s
 zchan = np.linspace(0, 1, L, dtype=np.float32)
 res_col = np.isin(target, res_classes).any(-1)   # columns with any reservoir (to oversample them in training)
-print(f"volume {n_il} x {n_xl} x {n_z}; network depth {L} (samples {zp0}-{zp0 + L}); {K} classes, reservoir "
-      f"classes {res_classes} (label values {[int(values[k]) for k in res_classes]}); loaded in {time.time() - t0:.0f} s")
+
+def pick_val_blocks(vfold):
+    """Validation blocks from fold f+1 (never the test fold)."""
+    bl = [b for b in split["blocks"] if b["fold"] == vfold]
+    if VAL_RULE == "fold":
+        return bl
+    return sorted(bl, key=lambda b: -res_col[b["il0"]:b["il1"], b["xl0"]:b["xl1"]].mean())[:2]
 
 # %%
 # ---------------------------------------------------------------- model
@@ -391,8 +399,7 @@ for fold in FOLDS:
         print(f"fold {fold}: already scored, skipping"); continue
     vfold = (fold + 1) % split.get("n_folds", 4)
     test, keep_test = fold_masks(split, fold, (n_il, n_xl))
-    vblocks = sorted((b for b in split["blocks"] if b["fold"] == vfold),
-                     key=lambda b: -res_col[b["il0"]:b["il1"], b["xl0"]:b["xl1"]].mean())[:2]
+    vblocks = pick_val_blocks(vfold)
     vtest = np.zeros((n_il, n_xl), bool)
     for b in vblocks:
         vtest[b["il0"]:b["il1"], b["xl0"]:b["xl1"]] = True
@@ -458,7 +465,7 @@ for fold in FOLDS:
         calib.append({"candidate_level": True, "platt_a": ca, "platt_b": cb2, "n_val_candidates": int(vci.size),
                       "val_base_rate": float(yv.mean()), "val_brier_before": float(((pv - yv) ** 2).mean()),
                       "val_brier_after": float(((apply_platt(np.clip(pv, 0.02, 0.98), ca, cb2) - yv) ** 2).mean())})
-        print(f"candidate calibration on {vci.size} validation candidates: a={ca:.2f} b={cb2:.2f}, val Brier "
+        print(f"validation success rate {yv.mean():.2f}; candidate calibration on {vci.size} validation candidates: a={ca:.2f} b={cb2:.2f}, val Brier "
               f"{calib[-1]['val_brier_before']:.3f} -> {calib[-1]['val_brier_after']:.3f}")
         cache.parent.mkdir(parents=True, exist_ok=True)
         np.savez(cache, ci=ci, cx=cx, p_model=apply_platt(np.clip(pt, 0.02, 0.98), ca, cb2), mean_res=mres.astype(np.float16),
@@ -503,7 +510,7 @@ for r in rows:
           f"{r[6]:+8.4f} [{r[7][0]:+.4f}, {r[7][1]:+.4f}] {r[8]:+8.4f} [{r[9][0]:+.4f}, {r[9][1]:+.4f}]")
 (OUT / "summary.json").write_text(json.dumps({"folds": FOLDS, "settings": {k: globals()[k] for k in
     ["N_MEMBERS", "STEPS", "BATCH", "PATCH", "BASE_CH", "LR", "R_PER_MEMBER", "PFIELD_SIGMA", "SEED"]},
-    "rows": rows, "flags": {"CONDITION_ON_WELLS": CONDITION_ON_WELLS, "RESIDUAL_PRIOR": RESIDUAL_PRIOR, "TTA": TTA,
+    "rows": rows, "flags": {"CONDITION_ON_WELLS": CONDITION_ON_WELLS, "RESIDUAL_PRIOR": RESIDUAL_PRIOR, "TTA": TTA, "VAL_RULE": VAL_RULE,
                             "CAND_CALIB": CAND_CALIB, "COND_WELLS": COND_WELLS}}, indent=2, default=float))
 print("\nThe U-Net is the same model whatever the well set: the rows differ in the baseline it is paired with and in "
       "the distance/lineament covariates. ik_mapblk with 300 wells is the information-matched, strongest comparison.")
