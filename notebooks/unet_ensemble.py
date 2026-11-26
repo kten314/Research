@@ -54,12 +54,20 @@ PFIELD_SIGMA = 8.0            # lateral correlation (traces) of the realization 
 SEED         = 20261124
 CONDITION_ON_WELLS = False    # True: also feed kriged well maps (from the 300 pseudo-wells) as input channels
 COND_WELLS, COND_RANGE, COND_NUGGET = 300, 3200.0, 0.05   # well set, kriging range (traces), nugget for those maps
+WELL_MATCHED = False          # with CONDITION_ON_WELLS: train on maps from every well set (5/15/40/300 wells, one picked at
+                              # random per patch) and predict each test fold once per well set from that set's maps, scored
+                              # against the same set -> a like-for-like curve against kriging over the number of wells
 RESIDUAL_PRIOR = False        # with CONDITION_ON_WELLS: start from the kriged prior and learn corrections (did worse in development; off)
 CAND_CALIB = True             # shift P(success) on the logit scale to fit the validation blocks' candidates (>= 40 needed)
 TTA = True                    # average predictions over the 4 lateral flips
 VAL_RULE = "fold"             # validation blocks: "fold" = all of fold f+1 (representative: folds were stratified),
                               # or "most_reservoir" = the 2 of fold f+1 with most reservoir (v1 and unetc; success rate
                               # in those pairs was 0.44-0.54 against 0.22-0.27 per fold, so not representative)
+TRAIN_FRAC = 1.0              # fraction of the training blocks whose labels (and wells) may be used (data scaling)
+SCALING_GRID = None           # e.g. [(0.25, 1200), (0.5, 1200), (1.0, 300), (1.0, 1200), (1.0, 4800)]: (TRAIN_FRAC, STEPS)
+                              # runs, 1 member each, named NAME_d{pct}_s{steps}; None = the normal single run
+SCORE_TAGS = None             # well sets to score against (e.g. ["n15"]); None = all. The model is the same for every
+                              # well set, so one is enough for scaling points (the others only change covariates)
 SMOKE = os.environ.get("PHASE1_SMOKE") == "1"   # tiny CPU run used to test this notebook
 if SMOKE:
     FOLDS, N_MEMBERS, STEPS, BATCH, PATCH, INFER_PATCH, BASE_CH = [0], 2, 6, 2, 32, 64, 4
@@ -113,7 +121,9 @@ if IN_COLAB:
         print(f"  done in {time.time() - t1:.0f} s")
     UNZIP, TMP = Path("/content/bundle"), Path("/content/phase1_real")
 RESIDUAL_PRIOR = RESIDUAL_PRIOR and CONDITION_ON_WELLS
-NAME = ("unetr" if RESIDUAL_PRIOR else "unetc" if CONDITION_ON_WELLS else "unet") + ("f" if VAL_RULE == "fold" else "")
+WELL_MATCHED = WELL_MATCHED and CONDITION_ON_WELLS
+NAME = (("unetr" if RESIDUAL_PRIOR else "unetc" if CONDITION_ON_WELLS else "unet") + ("w" if WELL_MATCHED else "")
+        + ("f" if VAL_RULE == "fold" else ""))
 OUT = WORK / f"{NAME}_out"; OUT.mkdir(parents=True, exist_ok=True)
 
 def find(pattern, required=True):
@@ -214,6 +224,7 @@ class UNet3D(nn.Module):
         return self.head(x)
 
 CIN = 6 if CONDITION_ON_WELLS else 2
+COND_SETS = {}   # well tag -> maps, when WELL_MATCHED
 COND = None   # (il, xl, 4): kriged thickness mean and std, kriged reservoir centre (network depth index) and std; per fold
 zidx = np.arange(L, dtype=np.float32)
 
@@ -243,11 +254,13 @@ def prior_logits(cp):
 def logits_of(net, sp, cp):
     lg = net(to_input(sp, cp)).float()
     return lg + prior_logits(cp) if RESIDUAL_PRIOR else lg
-def cond_maps(fold):
-    """Kriged maps from the fold's pseudo-wells (COND_WELLS of them). Each block's values come from the wells outside that
+def cond_maps(fold, allowed=None, wells_path=None):
+    """Kriged maps from the fold's pseudo-wells (COND_WELLS of them, or the file given). Each block's values come from the wells outside that
     block and its buffer, so training blocks see well information at the same distances as the test blocks."""
-    W = np.load(BUNDLE / "wells" / f"wells_n{COND_WELLS}_f{fold}.npz")
+    W = np.load(wells_path or BUNDLE / "wells" / f"wells_n{COND_WELLS}_f{fold}.npz")
     il, xl = W["il"], W["xl"]; ind = lut[W["facies"][:, z0:z1].astype(np.int64)]
+    if allowed is not None:   # data budget: only wells inside the allowed (labelled) area
+        k = allowed[il, xl]; il, xl, ind = il[k], xl[k], ind[k]
     t = ind.sum(1).astype(float); has = t > 0
     zc = np.array([np.nonzero(r)[0].mean() if r.any() else np.nan for r in ind]) + off
     xy = np.column_stack([il, xl]).astype(float); buf = int(split["buffer_traces"])
@@ -281,7 +294,8 @@ def sample_patches(rng, n, cols_any, cols_res, allowed, P, augment=True):
         sp = seis[i0:i0 + P, x0:x0 + P].astype(np.float32)
         tp = target[i0:i0 + P, x0:x0 + P].copy()
         tp[~allowed[i0:i0 + P, x0:x0 + P]] = 255          # loss only where labels may be used
-        cp = COND[i0:i0 + P, x0:x0 + P] if CONDITION_ON_WELLS else np.zeros((P, P, 0), np.float32)
+        CM = COND_SETS[list(COND_SETS)[rng.integers(len(COND_SETS))]] if WELL_MATCHED else COND
+        cp = CM[i0:i0 + P, x0:x0 + P] if CONDITION_ON_WELLS else np.zeros((P, P, 0), np.float32)
         if augment:
             if rng.random() < 0.5: sp, tp, cp = sp[::-1], tp[::-1], cp[::-1]
             if rng.random() < 0.5: sp, tp, cp = sp[:, ::-1], tp[:, ::-1], cp[:, ::-1]
@@ -380,7 +394,8 @@ def apply_platt(p, a, b):
 # %%
 # ---------------------------------------------------------------- run the folds
 def well_sets(fold):
-    return {p.stem.split("_")[1]: p for p in sorted((BUNDLE / "wells").glob(f"wells_n*_f{fold}.npz"))}
+    ws = {p.stem.split("_")[1]: p for p in sorted((BUNDLE / "wells").glob(f"wells_n*_f{fold}.npz"))}
+    return {k: v for k, v in ws.items() if SCORE_TAGS is None or k in SCORE_TAGS}
 
 def run_scoring(fold, tag, wells_path, cache):
     cmd = [sys.executable, str(CODE / "scoring.py"), "--labels", str(LABS), "--config", str(CFG_PATH),
@@ -391,95 +406,131 @@ def run_scoring(fold, tag, wells_path, cache):
     if r.returncode:
         print(r.stdout[-2000:], r.stderr[-4000:]); raise RuntimeError("scoring failed")
 
-(OUT / "models").mkdir(exist_ok=True)
-log = open(OUT / "train_log.txt", "a")
-for fold in FOLDS:
-    done = [OUT / "scores" / f"{NAME}_{tag}_f{fold}" / "scores.json" for tag in well_sets(fold)]
-    if done and all(d.exists() for d in done):
-        print(f"fold {fold}: already scored, skipping"); continue
-    vfold = (fold + 1) % split.get("n_folds", 4)
-    test, keep_test = fold_masks(split, fold, (n_il, n_xl))
-    vblocks = pick_val_blocks(vfold)
-    vtest = np.zeros((n_il, n_xl), bool)
-    for b in vblocks:
-        vtest[b["il0"]:b["il1"], b["xl0"]:b["xl1"]] = True
-    buf = int(split["buffer_traces"])
-    keep_val = ~ndimage.maximum_filter(vtest, size=2 * buf + 1, mode="constant")
-    train_ok = keep_test & keep_val
-    print(f"\n=== fold {fold}: training labels on {train_ok.mean():.0%} of the survey; validation blocks "
-          f"{[b['block'] for b in vblocks]} (fold {vfold})")
-    if CONDITION_ON_WELLS:
-        t1 = time.time(); COND = cond_maps(fold)
-        print(f"kriged well maps for fold {fold} in {time.time() - t1:.0f} s")
-    Ps, calib = [], []
-    for m in range(N_MEMBERS):
-        ck = OUT / "models" / f"{NAME}_f{fold}_m{m}_s{STEPS}.pt"
-        if ck.exists():
-            net = UNet3D(CIN, K, BASE_CH).to(DEV); net.load_state_dict(torch.load(ck, map_location=DEV)); best = float("nan")
-            print("loaded", ck.name)
-        else:
-            net, best = train_member(fold, m, train_ok, vtest & keep_test, log)
-            torch.save(net.state_dict(), ck)
-        P = predict_reservoir(net); del net
-        if AMP: torch.cuda.empty_cache()
-        # calibrate on the validation blocks (never the test blocks)
-        vi, vx = np.nonzero(vtest & keep_test)
-        rs = np.random.default_rng([SEED, fold, m, 7]); k = rs.choice(len(vi), min(len(vi), 20000), replace=False)
-        pa, pb = fit_platt(P[vi[k], vx[k]].ravel(), res_window[vi[k], vx[k]].ravel().astype(float))
-        if pa in (0.05, 5.0) or abs(pb) == 10.0:
-            print(f"  WARNING member {m}: calibration hit its bounds (a={pa:.2f}, b={pb:.2f}); check this member")
-        Ps.append(apply_platt(P, pa, pb)); calib.append({"member": m, "val_ce": best, "platt_a": pa, "platt_b": pb})
-        print(f"member {m}: Platt a={pa:.2f} b={pb:.2f}")
-        del P
-    # realizations: each member's calibrated P, thresholded by a laterally correlated, column-constant field
-    shutil.rmtree(TMP, ignore_errors=True); TMP.mkdir(parents=True)
-    rng = np.random.default_rng([SEED, fold, 12345])
-    for m, Pm in enumerate(Ps):
-        for r in range(R_PER_MEMBER):
-            U = correlated_uniform(rng, (n_il, n_xl, 1), PFIELD_SIGMA, 0.0)
-            np.save(TMP / f"real_m{m}_{r:03d}.npy", (U < Pm).astype(np.uint8))
-    ti, tx = np.nonzero(test)
-    Pmean = np.mean(Ps, 0)
-    np.savez_compressed(OUT / f"prob_test_f{fold}.npz", il=ti.astype(np.int16), xl=tx.astype(np.int16),
-                        p=Pmean[ti, tx].astype(np.float16), window=np.array([z0, z1]))
-    del Ps, Pmean
-    cache = OUT / "cache" / f"{NAME}_f{fold}.npz"
-    if CAND_CALIB:
-        # P(success) on the validation blocks' candidates from the same realizations -> Platt fit -> applied to the
-        # test candidates. Written as scoring.py's model cache, so scoring uses the recalibrated values.
-        from scoring import success_counts
-        spc = dec["candidate_spacing_traces"]; lat = np.zeros((n_il, n_xl), bool); lat[spc // 2::spc, spc // 2::spc] = True
-        ci, cx = np.nonzero(lat & test); vci, vcx = np.nonzero(lat & vtest & keep_test)
-        Hh, Aa = dec["net_thickness_samples"], dec["min_footprint_traces"]
-        yv = (success_counts(res_window, Hh, Aa)[vci, vcx] >= Hh).astype(float)
-        hit_t, hit_v, vols = np.zeros(ci.size), np.zeros(vci.size), []
-        mres = np.zeros(res_window.shape, np.float32)
-        btest = [b for b in split["blocks"] if b["fold"] == fold]
-        files = sorted(TMP.glob("real_*.npy"))
-        for f in files:
-            r = np.load(f) > 0; sc = success_counts(r, Hh, Aa)
-            hit_t += sc[ci, cx] >= Hh; hit_v += sc[vci, vcx] >= Hh; mres += r
-            vols.append([sc[b["il0"]:b["il1"], b["xl0"]:b["xl1"]].mean() for b in btest])
-        pt, pv = hit_t / len(files), hit_v / len(files); mres /= len(files)
-        ca, cb2 = (1.0, fit_shift(np.clip(pv, 0.02, 0.98), yv)) if vci.size >= 40 else (1.0, 0.0)
-        calib.append({"candidate_level": True, "platt_a": ca, "platt_b": cb2, "n_val_candidates": int(vci.size),
-                      "val_base_rate": float(yv.mean()), "val_brier_before": float(((pv - yv) ** 2).mean()),
-                      "val_brier_after": float(((apply_platt(np.clip(pv, 0.02, 0.98), ca, cb2) - yv) ** 2).mean())})
-        print(f"validation success rate {yv.mean():.2f}; candidate calibration on {vci.size} validation candidates: a={ca:.2f} b={cb2:.2f}, val Brier "
-              f"{calib[-1]['val_brier_before']:.3f} -> {calib[-1]['val_brier_after']:.3f}")
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        np.savez(cache, ci=ci, cx=cx, p_model=apply_platt(np.clip(pt, 0.02, 0.98), ca, cb2), mean_res=mres.astype(np.float16),
-                 method=f"realizations (n={len(files)}), recalibrated on validation candidates (Platt a={ca:.2f}, b={cb2:.2f})",
-                 vol_real=np.array(vols))
-        del mres
-    for tag, wp in well_sets(fold).items():
-        run_scoring(fold, tag, wp, cache)
-        sj = json.loads((OUT / "scores" / f"{NAME}_{tag}_f{fold}" / "scores.json").read_text())["results"][NAME]
-        print(f"fold {fold} [{tag} wells]: Brier {sj['brier']:.3f}  AUC {sj['auc']:.3f}  top-20% {sj['top20pct_hit_rate']:.2f}")
-    shutil.rmtree(TMP, ignore_errors=True)
-    (OUT / f"calibration_f{fold}.json").write_text(json.dumps(calib, indent=2))
-log.close()
-shutil.rmtree(OUT / "cache", ignore_errors=True)   # big; re-creatable from the saved models
+def run_folds():
+    """Train, predict, calibrate, simulate and score every fold in FOLDS with the current globals."""
+    global COND
+    (OUT / "models").mkdir(exist_ok=True)
+    log = open(OUT / "train_log.txt", "a")
+    for fold in FOLDS:
+        done = [OUT / "scores" / f"{NAME}_{tag}_f{fold}" / "scores.json" for tag in well_sets(fold)]
+        if done and all(d.exists() for d in done):
+            print(f"fold {fold}: already scored, skipping"); continue
+        vfold = (fold + 1) % split.get("n_folds", 4)
+        test, keep_test = fold_masks(split, fold, (n_il, n_xl))
+        vblocks = pick_val_blocks(vfold)
+        vtest = np.zeros((n_il, n_xl), bool)
+        for b in vblocks:
+            vtest[b["il0"]:b["il1"], b["xl0"]:b["xl1"]] = True
+        buf = int(split["buffer_traces"])
+        keep_val = ~ndimage.maximum_filter(vtest, size=2 * buf + 1, mode="constant")
+        train_ok = keep_test & keep_val
+        allowed = None
+        if TRAIN_FRAC < 1.0:   # data scaling: keep a nested, seeded subset of the training blocks
+            tb = [b for b in split["blocks"] if b["fold"] not in (fold, vfold)]
+            order_b = np.random.default_rng([SEED, fold, 555]).permutation(len(tb))
+            sub = np.zeros((n_il, n_xl), bool)
+            for q in order_b[:max(1, int(round(TRAIN_FRAC * len(tb))))]:
+                b = tb[q]; sub[b["il0"]:b["il1"], b["xl0"]:b["xl1"]] = True
+            train_ok = train_ok & sub
+            allowed = sub | vtest
+        print(f"\n=== fold {fold}: training labels on {train_ok.mean():.0%} of the survey; validation blocks "
+              f"{[b['block'] for b in vblocks]} (fold {vfold})")
+        if CONDITION_ON_WELLS:
+            t1 = time.time()
+            if WELL_MATCHED:
+                COND_SETS.clear(); COND_SETS.update({t: cond_maps(fold, allowed, wp) for t, wp in well_sets(fold).items()})
+            else:
+                COND = cond_maps(fold, allowed)
+            print(f"kriged well maps for fold {fold} in {time.time() - t1:.0f} s")
+        states, calib = [], []
+        for m in range(N_MEMBERS):
+            ck = OUT / "models" / f"{NAME}_f{fold}_m{m}_s{STEPS}.pt"
+            if ck.exists():
+                states.append((torch.load(ck, map_location="cpu"), float("nan"))); print("loaded", ck.name)
+            else:
+                net, best = train_member(fold, m, train_ok, vtest & keep_test, log)
+                torch.save(net.state_dict(), ck); states.append(({k: v.cpu() for k, v in net.state_dict().items()}, best)); del net
+        # one pass per well set when WELL_MATCHED (maps from that set, scored only against it), else a single pass
+        for etag in (list(COND_SETS) if WELL_MATCHED else [None]):
+            if WELL_MATCHED:
+                COND = COND_SETS[etag]; print(f"--- fold {fold}: predicting with the {etag} well maps")
+            sfx = f"_{etag}" if etag else ""
+            Ps = []
+            for m, (state, best) in enumerate(states):
+                net = UNet3D(CIN, K, BASE_CH).to(DEV); net.load_state_dict(state)
+                P = predict_reservoir(net); del net
+                if AMP: torch.cuda.empty_cache()
+                # calibrate on the validation blocks (never the test blocks)
+                vi, vx = np.nonzero(vtest & keep_test)
+                rs = np.random.default_rng([SEED, fold, m, 7]); k = rs.choice(len(vi), min(len(vi), 20000), replace=False)
+                pa, pb = fit_platt(P[vi[k], vx[k]].ravel(), res_window[vi[k], vx[k]].ravel().astype(float))
+                if pa in (0.05, 5.0) or abs(pb) == 10.0:
+                    print(f"  WARNING member {m}: calibration hit its bounds (a={pa:.2f}, b={pb:.2f}); check this member")
+                Ps.append(apply_platt(P, pa, pb)); calib.append({"member": m, "well_set": etag, "val_ce": best, "platt_a": pa, "platt_b": pb})
+                print(f"member {m}: Platt a={pa:.2f} b={pb:.2f}")
+                del P
+            # realizations: each member's calibrated P, thresholded by a laterally correlated, column-constant field
+            shutil.rmtree(TMP, ignore_errors=True); TMP.mkdir(parents=True)
+            rng = np.random.default_rng([SEED, fold, 12345])
+            for m, Pm in enumerate(Ps):
+                for r in range(R_PER_MEMBER):
+                    U = correlated_uniform(rng, (n_il, n_xl, 1), PFIELD_SIGMA, 0.0)
+                    np.save(TMP / f"real_m{m}_{r:03d}.npy", (U < Pm).astype(np.uint8))
+            ti, tx = np.nonzero(test)
+            Pmean = np.mean(Ps, 0)
+            np.savez_compressed(OUT / f"prob_test_f{fold}{sfx}.npz", il=ti.astype(np.int16), xl=tx.astype(np.int16),
+                                p=Pmean[ti, tx].astype(np.float16), window=np.array([z0, z1]))
+            del Ps, Pmean
+            cache = OUT / "cache" / f"{NAME}_f{fold}{sfx}.npz"
+            if CAND_CALIB:
+                # P(success) on the validation blocks' candidates from the same realizations -> Platt fit -> applied to the
+                # test candidates. Written as scoring.py's model cache, so scoring uses the recalibrated values.
+                from scoring import success_counts
+                spc = dec["candidate_spacing_traces"]; lat = np.zeros((n_il, n_xl), bool); lat[spc // 2::spc, spc // 2::spc] = True
+                ci, cx = np.nonzero(lat & test); vci, vcx = np.nonzero(lat & vtest & keep_test)
+                Hh, Aa = dec["net_thickness_samples"], dec["min_footprint_traces"]
+                yv = (success_counts(res_window, Hh, Aa)[vci, vcx] >= Hh).astype(float)
+                hit_t, hit_v, vols = np.zeros(ci.size), np.zeros(vci.size), []
+                mres = np.zeros(res_window.shape, np.float32)
+                btest = [b for b in split["blocks"] if b["fold"] == fold]
+                files = sorted(TMP.glob("real_*.npy"))
+                for f in files:
+                    r = np.load(f) > 0; sc = success_counts(r, Hh, Aa)
+                    hit_t += sc[ci, cx] >= Hh; hit_v += sc[vci, vcx] >= Hh; mres += r
+                    vols.append([sc[b["il0"]:b["il1"], b["xl0"]:b["xl1"]].mean() for b in btest])
+                pt, pv = hit_t / len(files), hit_v / len(files); mres /= len(files)
+                ca, cb2 = (1.0, fit_shift(np.clip(pv, 0.02, 0.98), yv)) if vci.size >= 40 else (1.0, 0.0)
+                calib.append({"candidate_level": True, "well_set": etag, "platt_a": ca, "platt_b": cb2, "n_val_candidates": int(vci.size),
+                              "val_base_rate": float(yv.mean()), "val_brier_before": float(((pv - yv) ** 2).mean()),
+                              "val_brier_after": float(((apply_platt(np.clip(pv, 0.02, 0.98), ca, cb2) - yv) ** 2).mean())})
+                print(f"validation success rate {yv.mean():.2f}; candidate calibration on {vci.size} validation candidates: a={ca:.2f} b={cb2:.2f}, val Brier "
+                      f"{calib[-1]['val_brier_before']:.3f} -> {calib[-1]['val_brier_after']:.3f}")
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                np.savez(cache, ci=ci, cx=cx, p_model=apply_platt(np.clip(pt, 0.02, 0.98), ca, cb2), mean_res=mres.astype(np.float16),
+                         method=f"realizations (n={len(files)}), recalibrated on validation candidates (Platt a={ca:.2f}, b={cb2:.2f})",
+                         vol_real=np.array(vols))
+                del mres
+            for tag, wp in well_sets(fold).items():
+                if WELL_MATCHED and tag != etag: continue
+                run_scoring(fold, tag, wp, cache)
+                sj = json.loads((OUT / "scores" / f"{NAME}_{tag}_f{fold}" / "scores.json").read_text())["results"][NAME]
+                print(f"fold {fold} [{tag} wells]: Brier {sj['brier']:.3f}  AUC {sj['auc']:.3f}  top-20% {sj['top20pct_hit_rate']:.2f}")
+            shutil.rmtree(TMP, ignore_errors=True)
+        (OUT / f"calibration_f{fold}.json").write_text(json.dumps(calib, indent=2))
+    log.close()
+    shutil.rmtree(OUT / "cache", ignore_errors=True)   # big; re-creatable from the saved models
+
+if SCALING_GRID is None:
+    run_folds()
+else:
+    BASE_NAME, BASE_MEMBERS = NAME, N_MEMBERS
+    for TRAIN_FRAC, STEPS in SCALING_GRID:
+        N_MEMBERS = 1
+        NAME = f"{BASE_NAME}_d{int(round(TRAIN_FRAC * 100))}_s{STEPS}"
+        OUT = WORK / f"{BASE_NAME}_scaling" / NAME; OUT.mkdir(parents=True, exist_ok=True)
+        print(f"\n##### scaling point {NAME}: {TRAIN_FRAC:.0%} of the training blocks, {STEPS} steps, 1 member")
+        run_folds()
+    NAME, OUT, N_MEMBERS, TRAIN_FRAC = BASE_NAME, WORK / f"{BASE_NAME}_scaling", BASE_MEMBERS, 1.0
 
 # %%
 # ---------------------------------------------------------------- pool and compare with the baselines
@@ -511,8 +562,9 @@ for r in rows:
 (OUT / "summary.json").write_text(json.dumps({"folds": FOLDS, "settings": {k: globals()[k] for k in
     ["N_MEMBERS", "STEPS", "BATCH", "PATCH", "BASE_CH", "LR", "R_PER_MEMBER", "PFIELD_SIGMA", "SEED"]},
     "rows": rows, "flags": {"CONDITION_ON_WELLS": CONDITION_ON_WELLS, "RESIDUAL_PRIOR": RESIDUAL_PRIOR, "TTA": TTA, "VAL_RULE": VAL_RULE,
-                            "CAND_CALIB": CAND_CALIB, "COND_WELLS": COND_WELLS}}, indent=2, default=float))
-print("\nThe U-Net is the same model whatever the well set: the rows differ in the baseline it is paired with and in "
+                            "CAND_CALIB": CAND_CALIB, "COND_WELLS": COND_WELLS, "WELL_MATCHED": WELL_MATCHED}}, indent=2, default=float))
+print("\nEach row's U-Net predictions use the maps from that row's well set (like-for-like)." if WELL_MATCHED else
+      "\nThe U-Net is the same model whatever the well set: the rows differ in the baseline it is paired with and in "
       "the distance/lineament covariates. ik_mapblk with 300 wells is the information-matched, strongest comparison.")
 
 # %%
@@ -522,5 +574,10 @@ print("done ->", WORK / f"{NAME}_out.zip", f"({(WORK / f'{NAME}_out.zip').stat()
 # compact copy of the per-candidate predictions (lets the results be rebuilt elsewhere if files are lost)
 import csv as _csv
 _c = {p.parent.name: [[r["il"], r["xl"], round(float(r[NAME]), 4)] for r in _csv.DictReader(open(p))]
-      for p in sorted((OUT / "scores").glob(f"{NAME}_n15_f*/candidates.csv"))}
+      for p in sorted((OUT / "scores").glob(f"{NAME}_{'n*' if WELL_MATCHED else 'n15'}_f*/candidates.csv"))}
 print("CANDS_JSON=" + json.dumps(_c))
+if SCALING_GRID is not None:   # one compact line per scaling point (predictions for every fold, 15-well covariates)
+    for d in sorted(p for p in OUT.iterdir() if p.is_dir()):
+        _s = {q.parent.name: [round(float(r[d.name]), 4) for r in _csv.DictReader(open(q))]
+              for q in sorted((d / "scores").glob(f"{d.name}_n15_f*/candidates.csv"))}
+        print("SCALE_JSON " + d.name + "=" + json.dumps(_s))

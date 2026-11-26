@@ -42,12 +42,13 @@ def cov(h, a, nugget):
     return (1 - nugget) * np.exp(-3.0 * h / a) + nugget * (h == 0)
 
 
-def ok_weights(xy_wells, xy_targets, a, nugget, chunk=200_000):
+def ok_weights(xy_wells, xy_targets, a, nugget, chunk=None):
     """Ordinary-kriging weights (n_targets x n_wells) with an exponential covariance."""
     n = len(xy_wells)
     D = np.sqrt(((xy_wells[:, None, :] - xy_wells[None, :, :]) ** 2).sum(-1))
     K = np.ones((n + 1, n + 1)); K[:n, :n] = cov(D, a, nugget); K[n, n] = 0.0
     Kinv = np.linalg.inv(K)
+    chunk = chunk or max(2000, int(2e7 // max(n, 1)))   # bounds memory with many wells; values do not depend on it
     out = np.empty((len(xy_targets), n), np.float32)
     for s in range(0, len(xy_targets), chunk):
         t = xy_targets[s:s + chunk]
@@ -57,12 +58,13 @@ def ok_weights(xy_wells, xy_targets, a, nugget, chunk=200_000):
     return out
 
 
-def ok_variance(xy_wells, xy_targets, a, nugget, sill, chunk=200_000):
+def ok_variance(xy_wells, xy_targets, a, nugget, sill, chunk=None):
     """Ordinary-kriging variance at the targets (same exponential covariance, scaled by `sill`)."""
     n = len(xy_wells)
     D = np.sqrt(((xy_wells[:, None, :] - xy_wells[None, :, :]) ** 2).sum(-1))
     K = np.ones((n + 1, n + 1)); K[:n, :n] = cov(D, a, nugget); K[n, n] = 0.0
     Kinv = np.linalg.inv(K)
+    chunk = chunk or max(2000, int(2e7 // max(n, 1)))
     out = np.empty(len(xy_targets), np.float32)
     for s in range(0, len(xy_targets), chunk):
         t = xy_targets[s:s + chunk]
