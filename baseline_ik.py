@@ -201,14 +201,26 @@ def run_map_mode(a, xy, ind, shape, out, rng):
             if best is None or err < best[0] - 1e-12:
                 best = (err, b, key, {f"beta{b:g}:{k}": e for k, e in table.items()})
         return best[1:]
+    # REGISTRY #13: analog-trained ML drift (dense labels outside the test fold); the wells' residuals are kriged
+    D_ml, ml_info = None, None
+    if getattr(a, "ml_attributes", None):
+        import ml_drift
+        assert not maps and len(coords) == 1, "ML drift replaces the attribute drift and the path distance"
+        D_ml, ml_info = ml_drift.train(a.ml_attributes, a.t_true, a.split, a.fold, seed=a.seed)
+        t_fit = t_w - D_ml[xy[:, 0].astype(int), xy[:, 1].astype(int)]
+    else:
+        t_fit = t_w
     # thickness: regression kriging on the chosen attributes (none = ordinary kriging)
-    beta_t_geo, (sub_t, a_t), cv_t = pick(xy, t_w, a.thickness_attrs if maps else [])
+    beta_t_geo, (sub_t, a_t), cv_t = pick(xy, t_fit, a.thickness_attrs if maps else [])
     xy_t, tg_t = coords[beta_t_geo]
     Xw = np.column_stack([maps[c][xy[:, 0].astype(int), xy[:, 1].astype(int)] for c in sub_t]) if sub_t else np.empty((len(t_w), 0))
-    beta_t = drift_fit(Xw, t_w); res_t = t_w - drift_eval(beta_t, Xw)
+    beta_t = drift_fit(Xw, t_fit); res_t = t_fit - drift_eval(beta_t, Xw)
     Xg = np.column_stack([maps[c].ravel() for c in sub_t]) if sub_t else np.empty((tg.shape[0], 0))
     t_mean = (drift_eval(beta_t, Xg) + ok_weights(xy_t, tg_t, a_t, a.nugget) @ res_t).reshape(n_il, n_xl)
-    t_sd = np.sqrt(ok_variance(xy_t, tg_t, a_t, a.nugget, float(res_t.var()) or 1.0)).reshape(n_il, n_xl)
+    sill_t = ml_info["sill_residual_train"] if ml_info else (float(res_t.var()) or 1.0)
+    t_sd = np.sqrt(ok_variance(xy_t, tg_t, a_t, a.nugget, sill_t)).reshape(n_il, n_xl)
+    if D_ml is not None:
+        t_mean = t_mean + D_ml
     recal = None
     if getattr(a, "recal_attributes", None):   # REGISTRY #12: learned sd multiplier, fitted on the training folds only
         import kriging_recal as kr
@@ -244,7 +256,7 @@ def run_map_mode(a, xy, ind, shape, out, rng):
             "uses_seismic": uses, "thickness_drift": list(sub_t), "depth_drift": list(sub_z),
             "thickness_drift_coef": [float(b) for b in beta_t],
             "range_thickness": a_t, "range_depth": a_z,
-            "sd_recalibration": recal,
+            "sd_recalibration": recal, "ml_drift": ml_info,
             "path_cost_beta_thickness": beta_t_geo, "path_cost_beta_depth": beta_z_geo, "path_embedding": geo_info, "loo_thickness_sq_err": cv_t, "loo_depth_sq_err": cv_z,
             "range_at_grid_edge": a_t in (min(a.ranges), max(a.ranges))}
 
@@ -296,6 +308,8 @@ def main():
     ap.add_argument("--recal-attributes", help="attribute folder: learn a thickness-sd multiplier from geology features on the "
                     "training folds (blind re-kriging vs dense labels; REGISTRY #12). Needs --recal-lineament")
     ap.add_argument("--recal-lineament", help="lineament_map.npy for --recal-attributes")
+    ap.add_argument("--ml-attributes", help="attribute folder: thickness drift learned by gradient boosting on the dense labels "
+                    "outside the test fold, wells' residuals kriged (REGISTRY #13)")
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--out", required=True)
     a = ap.parse_args()
     t0 = time.time()
@@ -311,7 +325,7 @@ def main():
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     split = json.loads(Path(a.split).read_text())
     a.folds_fn = (lambda q: block_folds(q, split, (n_il, n_xl))) if a.cv == "blocks" else None
-    if a.recal_attributes:   # dense truth thickness, used only on the training folds' blocks (kriging_recal.train)
+    if a.recal_attributes or a.ml_attributes:   # dense truth thickness, used only on the training folds' blocks (kriging_recal.train)
         a.t_true = lut[np.asarray(labels[:, :, z0:z1]).astype(np.int64)].sum(-1).astype(float)
         a.split = split
 
