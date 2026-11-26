@@ -10,3 +10,4 @@ synth/
 __pycache__/
 *.pyc
 data_f3/
+data/parihaka_full/window_320_600_f16.npy
