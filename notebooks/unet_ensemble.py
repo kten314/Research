@@ -66,6 +66,7 @@ VAL_RULE = "fold"             # validation blocks: "fold" = all of fold f+1 (rep
 TRAIN_FRAC = 1.0              # fraction of the training blocks whose labels (and wells) may be used (data scaling)
 SCALING_GRID = None           # e.g. [(0.25, 1200), (0.5, 1200), (1.0, 300), (1.0, 1200), (1.0, 4800)]: (TRAIN_FRAC, STEPS)
                               # runs, 1 member each, named NAME_d{pct}_s{steps}; None = the normal single run
+DATASET = "parihaka"          # "parihaka" (Phase1 Kaggle dataset) or "f3" (downloaded from Mendeley and rebuilt here)
 SCORE_TAGS = None             # well sets to score against (e.g. ["n15"]); None = all. The model is the same for every
                               # well set, so one is enough for scaling points (the others only change covariates)
 SMOKE = os.environ.get("PHASE1_SMOKE") == "1"   # tiny CPU run used to test this notebook
@@ -123,7 +124,7 @@ if IN_COLAB:
 RESIDUAL_PRIOR = RESIDUAL_PRIOR and CONDITION_ON_WELLS
 WELL_MATCHED = WELL_MATCHED and CONDITION_ON_WELLS
 NAME = (("unetr" if RESIDUAL_PRIOR else "unetc" if CONDITION_ON_WELLS else "unet") + ("w" if WELL_MATCHED else "")
-        + ("f" if VAL_RULE == "fold" else ""))
+        + ("f" if VAL_RULE == "fold" else "") + ("_f3" if DATASET == "f3" else ""))
 OUT = WORK / f"{NAME}_out"; OUT.mkdir(parents=True, exist_ok=True)
 
 def find(pattern, required=True):
@@ -146,6 +147,62 @@ LABS = [p for p in find("*labels_train*.npz", required=False) + find("*labels*.n
 CFG_PATH = BUNDLE / "phase1.toml"
 SPLIT_PATH = BUNDLE / "split" / "split.json"
 LIN_PATH = BUNDLE / "split" / "lineament_map.npy"
+WELLS_DIR = BUNDLE / "wells"
+if DATASET == "f3":
+    # F3 Netherlands facies benchmark (Alaudah et al. 2019, Zenodo 3755060; Mendeley redistribution 10.17632/gnvyh3msrj.1,
+    # CC BY 4.0). Rebuilt here exactly as in the local run: same files, assembly order, config, audit and well code.
+    import hashlib, urllib.request
+    F3_FILES = {"F3_test1_labels.npy": ("892a43aa-2120-4ed8-9f23-624624d219dc", 35751128),
+                "F3_test1_seismic.npy": ("c8468d09-9b04-4929-9bf8-fd24c679cb70", 286008128),
+                "F3_test2_labels.npy": ("a54f0bb6-165a-4e54-9386-ac68b0ff7f55", 30651128),
+                "F3_test2_seismic.npy": ("0ea732a0-4a0a-422f-8436-e9b8b2727005", 245208128),
+                "F3_train_labels.npy": ("50586f98-4718-4afc-9687-c7d78f9bcdfe", 71680883),
+                "F3_train_seismic.npy": ("554e0f3f-0fe1-4976-aac7-99984f5b688c", 573446168)}
+    F3_SPLIT_HASH = "c306d22f0d28d145"
+    F3_WELLS = {"wells_n15_f0.npz": "8db4702a3791", "wells_n15_f1.npz": "ddf13cd8b263", "wells_n15_f2.npz": "9151cc88312e", "wells_n15_f3.npz": "600007adee7e", "wells_n300_f0.npz": "58419020b991", "wells_n300_f1.npz": "85124aecf583", "wells_n300_f2.npz": "d1f8fb51f8bf", "wells_n300_f3.npz": "33c54183867b", "wells_n40_f0.npz": "fc7f937373f8", "wells_n40_f1.npz": "f5261f9c3413", "wells_n40_f2.npz": "8fa6e70cb7de", "wells_n40_f3.npz": "41c9f1076475", "wells_n5_f0.npz": "4e78f2259dd8", "wells_n5_f1.npz": "adb956d5a269", "wells_n5_f2.npz": "3a282f17495e", "wells_n5_f3.npz": "07c0c5bb30c5"}
+    F3_TOML = '# Phase 1 configuration — the machine-readable half of the decision spec\n# (claude/decision-spec.md in the project). Values marked DEFAULT are starting\n# points to revisit after the first audit run; values marked DECIDE need an owner.\n\n[decision]\n# Candidate drill locations: vertical wells on a regular lattice inside test blocks.\ncandidate_spacing_traces = 20          # DEFAULT\n# Evaluation window in samples (Parihaka is time-migrated, 4 ms sampling).\n# DECIDE after reading the vertical class profile from the audit.\n# -1 means "to the bottom of the volume".\neval_window_samples = [0, -1]    # F3: whole trace (REGISTRY rule)\n# Success rule: the well penetrates >= H samples of reservoir that belongs to a\n# connected body whose map footprint is >= A trace columns.\n# The audit sweeps these to show the success base rate for each pair.\nnet_thickness_sweep_samples = [5, 10, 15, 20, 25, 40]\nmin_footprint_sweep_traces = [1, 25, 100, 400]\n# v0.7 (2026-11-24): raised from 10 after the full-resolution audit. At H=10 nearly every trace that\n# hits Slope Valley succeeds (78%), so the test reduces to one boundary; at H=20 success among those\n# traces is 49% and the overall base rate 0.24 (below C=0.4: an uninformed model drills nothing).\nnet_thickness_samples = 20\nmin_footprint_traces = 25             # DECIDE\n# Simple payoff, normalised: drill if p_success > well_cost / success_value.\nsuccess_value = 1.0\nwell_cost = 0.4                       # adopted 2026-11-24: drill if P(success) > 0.4\n\n[parihaka]\n# F3 Netherlands facies benchmark (Alaudah et al. 2019; Zenodo 3755060), labels 0-5 top to bottom\nclass_names = ["Upper North Sea", "Middle North Sea", "Lower North Sea", "Rijnland/Chalk", "Scruff", "Zechstein"]\n# REGISTRY rule: smallest volume fraction among classes present in >= 25% of traces -> Scruff (0.0630 vs Rijnland/Chalk 0.0636)\nsand_prone = ["Scruff"]\nmixed = []\naxis_order = "il,xl,z"\n\n[holdout]\n# Lateral block grid over (inline, crossline); buffers are dropped from training.\ngrid = [4, 4]                         # DEFAULT\nbuffer_traces = 32                    # DEFAULT: must exceed model receptive field\nn_folds = 4\n# A block "contains reservoir" if at least this share of its traces has >= H reservoir samples.\n# Folds are stratified on this flag and on the high-discontinuity flag.\nmin_reservoir_share = 0.05\nseed = 20261124\n# Coherence window for the fault proxy used to flag blocks cut by discontinuities.\ncoherence_trace_halfwidth = 1         # 3x3 traces\ncoherence_window_samples = 11\n\n[volve]\n# Curve aliases, matched case-insensitively against LAS mnemonics.\naliases.GR = ["GR", "GR_ARC", "GRD", "GRC", "SGR", "CGR", "GR_CAL", "ARC_GR_RT", "ARC_GR_UNC_RT", "GRMA_ECO_RT", "GRMA", "GRM1"]\naliases.RHOB = ["RHOB", "DEN", "RHOZ", "DENS"]\naliases.NPHI = ["NPHI", "NEU", "TNPH", "NPOR"]\naliases.DT = ["DT", "AC", "DTC", "DTCO"]\naliases.PHI = ["PHIF", "PHIT", "PHIE", "PHI", "POR"]\naliases.VSH = ["VSH", "VSHALE", "VCL", "VCLAY", "VSH_GR"]\naliases.SW = ["SW", "SWE", "SWT"]\naliases.PERM = ["KLOGH", "KLOGH_NEW", "KLOG", "PERM", "KH"]\naliases.TVD = ["TVD", "TVDSS", "TVD_SS", "TVDE"]\naliases.SANDFLAG = ["SAND_FLAG"]\n# Truth priority: Equinor\'s SAND_FLAG curve where present, else these cutoffs.\n# Calibrated 2026-11-24 against SAND_FLAG over 29,588 Hugin samples in 10 wells:\n#   VSH <= 0.50 & PHIF >= 0.10 agrees 98.9% (0.40 & 0.10: 95.3%)\n#   GR-index alone (no porosity): best ~80% agreement; 0.35 matches the sand fraction (0.69 vs 0.71)\nvsh_max = 0.50\nphi_min = 0.10\ngr_index_max = 0.35\nrho_matrix = 2.65   # density porosity for wells with RHOB but no PHI curve\nrho_fluid = 1.0\n# Formation used for the net-reservoir summary when a tops file is supplied.\n# Names as written in Volve\'s Well_picks_Volve_v1.dat\ntarget_top = "Hugin Fm. VOLVE Top"\ntarget_base = "Hugin Fm. VOLVE Base"\n# A picked well with no target picks counts as "target absent" (zero net) only if it\n# was also picked at one of these deeper surfaces; otherwise the target was not reached.\nbelow_target = ["Sleipner Fm. Top", "Skagerrak Fm. Top", "Smith Bank Fm. Top"]\n'
+    F3_SRC = Path(os.environ.get("PHASE1_F3_SRC", "/tmp/f3_src")); F3_SRC.mkdir(parents=True, exist_ok=True)
+    F3W = Path(os.environ.get("PHASE1_F3_WORK", "/tmp/f3_work")); F3W.mkdir(parents=True, exist_ok=True)
+    for name, (fid, size) in F3_FILES.items():
+        dst = F3_SRC / name
+        if dst.exists() and dst.stat().st_size == size:
+            continue
+        url = f"https://data.mendeley.com/public-files/datasets/gnvyh3msrj/files/{fid}/file_downloaded"
+        print(f"downloading {name} ({size / 1e6:.0f} MB) ...", flush=True)
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=120) as r, open(dst, "wb") as fo:
+            shutil.copyfileobj(r, fo, 16 << 20)
+        if dst.stat().st_size != size:
+            raise RuntimeError(f"{name}: got {dst.stat().st_size} bytes, expected {size}")
+    if not (F3W / "f3_labels.npy").exists():
+        for kind, dt in (("seismic", np.float32), ("labels", np.uint8)):
+            v = np.zeros((601, 901, 255), dt)   # test1 precedes train in inline; test2 continues in crossline
+            v[:200, :701] = np.load(F3_SRC / f"F3_test1_{kind}.npy")
+            v[200:, :701] = np.load(F3_SRC / f"F3_train_{kind}.npy")
+            v[:, 701:] = np.load(F3_SRC / f"F3_test2_{kind}.npy")
+            np.save(F3W / f"f3_{kind}.npy", v); del v
+    (F3W / "f3.toml").write_text(F3_TOML)
+    SEIS, LABS, CFG_PATH = F3W / "f3_seismic.npy", F3W / "f3_labels.npy", F3W / "f3.toml"
+    if not (F3W / "audit" / "split.json").exists():
+        r = subprocess.run([sys.executable, str(CODE / "parihaka_audit.py"), "--seismic", str(SEIS), "--labels", str(LABS),
+                            "--config", str(CFG_PATH), "--out", str(F3W / "audit")], capture_output=True, text=True)
+        if r.returncode: print(r.stdout[-2000:], r.stderr[-3000:]); raise RuntimeError("F3 audit failed")
+    SPLIT_PATH, LIN_PATH = F3W / "audit" / "split.json", F3W / "audit" / "lineament_map.npy"
+    got = json.loads(SPLIT_PATH.read_text()).get("hash")
+    if got != F3_SPLIT_HASH: raise RuntimeError(f"F3 split hash {got} != {F3_SPLIT_HASH}")
+    WELLS_DIR = F3W / "wells"; WELLS_DIR.mkdir(exist_ok=True)
+    for wname, want in F3_WELLS.items():
+        n, f = wname.split("_")[1][1:], wname.split("_")[2][1:].split(".")[0]
+        wp = WELLS_DIR / wname
+        if not wp.exists():
+            r = subprocess.run([sys.executable, str(CODE / "wells.py"), "--labels", str(LABS), "--config", str(CFG_PATH),
+                                "--split", str(SPLIT_PATH), "--fold", f, "--n", n, "--mode", "random", "--out", str(wp)],
+                               capture_output=True, text=True)
+            if r.returncode: print(r.stderr[-3000:]); raise RuntimeError("F3 wells failed")
+        d = np.load(wp); h = hashlib.md5()
+        for k in sorted(d.files): h.update(k.encode()); h.update(np.ascontiguousarray(d[k]).tobytes())
+        if h.hexdigest()[:12] != want: raise RuntimeError(f"{wname}: content hash {h.hexdigest()[:12]} != {want}")
+    print("F3 rebuilt: split hash", got, "| 16 well sets match the local run")
 print("code:", CODE); print("seismic:", SEIS); print("labels:", LABS)
 
 import tomllib
@@ -181,7 +238,7 @@ del lab, lab_full
 
 seis_full = to_il_xl_z(load_array(str(SEIS)), order, [])
 assert seis_full.shape == (n_il, n_xl, n_z), f"seismic {seis_full.shape} vs labels {(n_il, n_xl, n_z)}"
-s = np.asarray(seis_full[:, :, zp0:zp1], np.float32); del seis_full
+s = np.array(seis_full[:, :, zp0:zp1], np.float32); del seis_full  # copy: input may be a read-only float32 memmap
 s /= s.std() + 1e-9; np.clip(s, -5, 5, out=s)
 seis = np.zeros((n_il, n_xl, L), np.float16); seis[:, :, :zp1 - zp0] = s; del s
 zchan = np.linspace(0, 1, L, dtype=np.float32)
@@ -257,7 +314,7 @@ def logits_of(net, sp, cp):
 def cond_maps(fold, allowed=None, wells_path=None):
     """Kriged maps from the fold's pseudo-wells (COND_WELLS of them, or the file given). Each block's values come from the wells outside that
     block and its buffer, so training blocks see well information at the same distances as the test blocks."""
-    W = np.load(wells_path or BUNDLE / "wells" / f"wells_n{COND_WELLS}_f{fold}.npz")
+    W = np.load(wells_path or WELLS_DIR / f"wells_n{COND_WELLS}_f{fold}.npz")
     il, xl = W["il"], W["xl"]; ind = lut[W["facies"][:, z0:z1].astype(np.int64)]
     if allowed is not None:   # data budget: only wells inside the allowed (labelled) area
         k = allowed[il, xl]; il, xl, ind = il[k], xl[k], ind[k]
@@ -394,7 +451,7 @@ def apply_platt(p, a, b):
 # %%
 # ---------------------------------------------------------------- run the folds
 def well_sets(fold):
-    ws = {p.stem.split("_")[1]: p for p in sorted((BUNDLE / "wells").glob(f"wells_n*_f{fold}.npz"))}
+    ws = {p.stem.split("_")[1]: p for p in sorted(WELLS_DIR.glob(f"wells_n*_f{fold}.npz"))}
     return {k: v for k, v in ws.items() if SCORE_TAGS is None or k in SCORE_TAGS}
 
 def run_scoring(fold, tag, wells_path, cache):

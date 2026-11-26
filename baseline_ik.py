@@ -206,12 +206,15 @@ def run_map_mode(a, xy, ind, shape, out, rng):
     if getattr(a, "ml_attributes", None):
         import ml_drift
         assert not maps and len(coords) == 1, "ML drift replaces the attribute drift and the path distance"
-        D_ml, ml_info = ml_drift.train(a.ml_attributes, a.t_true, a.split, a.fold, seed=a.seed)
+        D_ml, ml_info = ml_drift.train(a.ml_attributes, a.t_true, a.split, a.fold, seed=a.seed,
+                                       ranges=a.ranges if getattr(a, "ml_variogram", False) else None, nugget=a.nugget)
         t_fit = t_w - D_ml[xy[:, 0].astype(int), xy[:, 1].astype(int)]
     else:
         t_fit = t_w
     # thickness: regression kriging on the chosen attributes (none = ordinary kriging)
     beta_t_geo, (sub_t, a_t), cv_t = pick(xy, t_fit, a.thickness_attrs if maps else [])
+    if ml_info and "range_residual_oob" in ml_info:   # REGISTRY #16: range from the dense out-of-block residuals
+        ml_info["range_cv_wells"] = a_t; a_t = ml_info["range_residual_oob"]
     xy_t, tg_t = coords[beta_t_geo]
     Xw = np.column_stack([maps[c][xy[:, 0].astype(int), xy[:, 1].astype(int)] for c in sub_t]) if sub_t else np.empty((len(t_w), 0))
     beta_t = drift_fit(Xw, t_fit); res_t = t_fit - drift_eval(beta_t, Xw)
@@ -308,6 +311,8 @@ def main():
     ap.add_argument("--recal-attributes", help="attribute folder: learn a thickness-sd multiplier from geology features on the "
                     "training folds (blind re-kriging vs dense labels; REGISTRY #12). Needs --recal-lineament")
     ap.add_argument("--recal-lineament", help="lineament_map.npy for --recal-attributes")
+    ap.add_argument("--ml-variogram", action="store_true", help="with --ml-attributes: residual range from the out-of-block "
+                    "residual semivariogram of the training folds (REGISTRY #16), not from the wells' CV")
     ap.add_argument("--ml-attributes", help="attribute folder: thickness drift learned by gradient boosting on the dense labels "
                     "outside the test fold, wells' residuals kriged (REGISTRY #13)")
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--out", required=True)
