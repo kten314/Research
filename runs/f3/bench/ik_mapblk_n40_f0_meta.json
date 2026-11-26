@@ -1,0 +1,49 @@
+{
+  "method": "2.5D mapping: kriged net-reservoir thickness (mean + kriging std x correlated Gaussian field) and kriged reservoir depth; one contiguous interval per column",
+  "uses_seismic": false,
+  "thickness_drift": [],
+  "depth_drift": [],
+  "thickness_drift_coef": [
+    24.900000000000002
+  ],
+  "range_thickness": 3200,
+  "range_depth": 800,
+  "sd_recalibration": null,
+  "ml_drift": null,
+  "path_cost_beta_thickness": 0.0,
+  "path_cost_beta_depth": 0.0,
+  "path_embedding": {},
+  "loo_thickness_sq_err": {
+    "beta0:none@25": 1837.02,
+    "beta0:none@50": 1796.645,
+    "beta0:none@100": 1593.202,
+    "beta0:none@200": 1099.557,
+    "beta0:none@400": 625.135,
+    "beta0:none@800": 395.788,
+    "beta0:none@1600": 319.226,
+    "beta0:none@3200": 307.974,
+    "beta0:none@6400": 332.041
+  },
+  "loo_depth_sq_err": {
+    "beta0:none@25": 342.83,
+    "beta0:none@50": 338.068,
+    "beta0:none@100": 324.214,
+    "beta0:none@200": 302.228,
+    "beta0:none@400": 287.407,
+    "beta0:none@800": 283.192,
+    "beta0:none@1600": 283.284,
+    "beta0:none@3200": 285.604,
+    "beta0:none@6400": 291.645
+  },
+  "range_at_grid_edge": false,
+  "n_wells": 40,
+  "n_real": 16,
+  "window": [
+    0,
+    255
+  ],
+  "cv": "blocks",
+  "fold": 0,
+  "seed": 0,
+  "runtime_s": 9.6
+}
