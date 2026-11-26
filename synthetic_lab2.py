@@ -3,8 +3,8 @@
 model that has to work on surveys it has never seen.
 
 Each survey draws its own geology and acquisition from wide priors:
-  * layer-cake background: 15-45 layers whose thickness varies laterally on long length scales,
-    impedance random walk + compaction, fine laminations
+  * layer-cake background: 15-60 layers whose thickness varies laterally on long length scales,
+    heavy-tailed impedance steps + compaction, several series of fine laminations
   * a binary TARGET built from one or two of:
       unit     - a formation whose thickness varies, pinches out and is truncated by an erosion surface
       valley   - an incised valley (erosional base) cut through the layers along a sinuous path, partly filled
@@ -92,7 +92,7 @@ def build(rng, n_il, n_xl, n_z, p):
     for i in range(1, L + 1):
         layer += (k >= tops[i][..., None]).astype(np.int16)
     layer = np.minimum(layer, L - 1)
-    imp_layer = 6.0 + np.cumsum(p["layer_step"] * rng.standard_t(p["layer_tail"], L))   # heavy-tailed contrasts + 0.004 * np.arange(L) * nzf / L
+    imp_layer = 6.0 + np.cumsum(p["layer_step"] * rng.standard_t(p["layer_tail"], L))   # heavy-tailed contrasts; compaction: 0.003 * k
     imp = imp_layer[layer].astype(np.float32) + 0.003 * k
     imp *= 1 + p["layer_var"] * 0.05 * smooth(rng, (n_il, n_xl), 60)[..., None]
     target = np.zeros(imp.shape, bool)

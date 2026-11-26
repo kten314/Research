@@ -1,0 +1,16 @@
+wells_n15_f0.npz 8db4702a3791
+wells_n15_f1.npz ddf13cd8b263
+wells_n15_f2.npz 9151cc88312e
+wells_n15_f3.npz 600007adee7e
+wells_n300_f0.npz 58419020b991
+wells_n300_f1.npz 85124aecf583
+wells_n300_f2.npz d1f8fb51f8bf
+wells_n300_f3.npz 33c54183867b
+wells_n40_f0.npz fc7f937373f8
+wells_n40_f1.npz f5261f9c3413
+wells_n40_f2.npz 8fa6e70cb7de
+wells_n40_f3.npz 41c9f1076475
+wells_n5_f0.npz 4e78f2259dd8
+wells_n5_f1.npz adb956d5a269
+wells_n5_f2.npz 3a282f17495e
+wells_n5_f3.npz 07c0c5bb30c5
