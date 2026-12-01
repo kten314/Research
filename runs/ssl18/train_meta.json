@@ -1,0 +1,11 @@
+{
+ "steps": 3000,
+ "final_masked_mse_last50": 0.07219063587486745,
+ "first_masked_mse_first50": 0.2301514819264412,
+ "surveys": [
+  "parihaka=/mnt/user-data/uploads/phase1/data/parihaka_full/window_320_600_f16.npy:0:280",
+  "f3=/tmp/f3/f3_seismic.npy:0:255"
+ ],
+ "script_sha256": "16291c602a9abb85",
+ "runtime_s": 2565
+}

@@ -1,0 +1,3 @@
+[audit] parihaka_labels_train.npz: using array 'labels'
+parihaka hand: out-of-block R^2 by fold [0.164, 0.701, 0.304, 0.23], mean 0.350
+parihaka ssl: out-of-block R^2 by fold [0.188, 0.405, 0.098, 0.507], mean 0.299
