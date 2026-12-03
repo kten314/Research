@@ -181,7 +181,7 @@ class CTasks(torch.utils.data.IterableDataset):
             for _ in range(BATCH):
                 m, d = rng.integers(M), rng.integers(D); T = np.asarray(t[m], np.float32)
                 c = cond_tensor(np.asarray(p[m, d], np.float32), np.asarray(w[m, d]), T, np.asarray(f[m], np.float32), meta[m, :2])
-                if rng.random() < 0.5:                                      # flips/transposes: geology has no preferred orientation
+                if rng.random() < 0.5:                                      # random flip: geology has no preferred orientation
                     T, c = T[::-1].copy(), c[:, ::-1].copy()
                 xs.append(to_x(T)[None]); cs.append(c)
             yield torch.tensor(np.stack(xs)), torch.tensor(np.stack(cs))
