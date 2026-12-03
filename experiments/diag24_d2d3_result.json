@@ -1,0 +1,300 @@
+{
+ "D2": {
+  "40": {
+   "all folds": {
+    "n": 1131,
+    "total_excess": 20.121,
+    "mean_excess": 0.0178,
+    "dist_tercile": {
+     "near": {
+      "share_of_candidates": 0.333,
+      "excess": 7.171,
+      "share_of_excess": 0.356
+     },
+     "mid": {
+      "share_of_candidates": 0.334,
+      "excess": 8.638,
+      "share_of_excess": 0.429
+     },
+     "far": {
+      "share_of_candidates": 0.332,
+      "excess": 4.312,
+      "share_of_excess": 0.214
+     }
+    },
+    "lineament_between_candidate_and_nearest_well": {
+     "0.0": {
+      "share_of_candidates": 0.173,
+      "excess": 8.694,
+      "share_of_excess": 0.432
+     },
+     "1.0": {
+      "share_of_candidates": 0.827,
+      "excess": 11.427,
+      "share_of_excess": 0.568
+     }
+    },
+    "edge": {
+     "False": {
+      "share_of_candidates": 0.852,
+      "excess": 15.707,
+      "share_of_excess": 0.781
+     },
+     "True": {
+      "share_of_candidates": 0.148,
+      "excess": 4.414,
+      "share_of_excess": 0.219
+     }
+    },
+    "truth": {
+     "0": {
+      "share_of_candidates": 0.755,
+      "excess": -7.696,
+      "share_of_excess": -0.383
+     },
+     "1": {
+      "share_of_candidates": 0.245,
+      "excess": 27.817,
+      "share_of_excess": 1.383
+     }
+    },
+    "clear_pattern": [
+     "truth=1"
+    ]
+   },
+   "fold 3": {
+    "n": 302,
+    "total_excess": 14.984,
+    "mean_excess": 0.0496,
+    "dist_tercile": {
+     "near": {
+      "share_of_candidates": 0.368,
+      "excess": 5.993,
+      "share_of_excess": 0.4
+     },
+     "mid": {
+      "share_of_candidates": 0.374,
+      "excess": 7.156,
+      "share_of_excess": 0.478
+     },
+     "far": {
+      "share_of_candidates": 0.258,
+      "excess": 1.835,
+      "share_of_excess": 0.122
+     }
+    },
+    "lineament_between_candidate_and_nearest_well": {
+     "0.0": {
+      "share_of_candidates": 0.199,
+      "excess": 5.137,
+      "share_of_excess": 0.343
+     },
+     "1.0": {
+      "share_of_candidates": 0.801,
+      "excess": 9.847,
+      "share_of_excess": 0.657
+     }
+    },
+    "edge": {
+     "False": {
+      "share_of_candidates": 0.742,
+      "excess": 7.806,
+      "share_of_excess": 0.521
+     },
+     "True": {
+      "share_of_candidates": 0.258,
+      "excess": 7.178,
+      "share_of_excess": 0.479
+     }
+    },
+    "truth": {
+     "0": {
+      "share_of_candidates": 0.728,
+      "excess": -6.129,
+      "share_of_excess": -0.409
+     },
+     "1": {
+      "share_of_candidates": 0.272,
+      "excess": 21.113,
+      "share_of_excess": 1.409
+     }
+    },
+    "clear_pattern": [
+     "truth=1"
+    ]
+   }
+  },
+  "300": {
+   "all folds": {
+    "n": 1131,
+    "total_excess": 21.982,
+    "mean_excess": 0.0194,
+    "dist_tercile": {
+     "near": {
+      "share_of_candidates": 0.333,
+      "excess": 1.096,
+      "share_of_excess": 0.05
+     },
+     "mid": {
+      "share_of_candidates": 0.333,
+      "excess": 10.414,
+      "share_of_excess": 0.474
+     },
+     "far": {
+      "share_of_candidates": 0.333,
+      "excess": 10.472,
+      "share_of_excess": 0.476
+     }
+    },
+    "lineament_between_candidate_and_nearest_well": {
+     "0.0": {
+      "share_of_candidates": 0.33,
+      "excess": 9.225,
+      "share_of_excess": 0.42
+     },
+     "1.0": {
+      "share_of_candidates": 0.67,
+      "excess": 12.757,
+      "share_of_excess": 0.58
+     }
+    },
+    "edge": {
+     "False": {
+      "share_of_candidates": 0.852,
+      "excess": 23.23,
+      "share_of_excess": 1.057
+     },
+     "True": {
+      "share_of_candidates": 0.148,
+      "excess": -1.248,
+      "share_of_excess": -0.057
+     }
+    },
+    "truth": {
+     "0": {
+      "share_of_candidates": 0.755,
+      "excess": -4.654,
+      "share_of_excess": -0.212
+     },
+     "1": {
+      "share_of_candidates": 0.245,
+      "excess": 26.636,
+      "share_of_excess": 1.212
+     }
+    },
+    "clear_pattern": [
+     "truth=1"
+    ]
+   },
+   "fold 3": {
+    "n": 302,
+    "total_excess": 11.035,
+    "mean_excess": 0.0365,
+    "dist_tercile": {
+     "near": {
+      "share_of_candidates": 0.384,
+      "excess": -1.014,
+      "share_of_excess": -0.092
+     },
+     "mid": {
+      "share_of_candidates": 0.301,
+      "excess": 7.158,
+      "share_of_excess": 0.649
+     },
+     "far": {
+      "share_of_candidates": 0.315,
+      "excess": 4.891,
+      "share_of_excess": 0.443
+     }
+    },
+    "lineament_between_candidate_and_nearest_well": {
+     "0.0": {
+      "share_of_candidates": 0.358,
+      "excess": 3.515,
+      "share_of_excess": 0.319
+     },
+     "1.0": {
+      "share_of_candidates": 0.642,
+      "excess": 7.52,
+      "share_of_excess": 0.681
+     }
+    },
+    "edge": {
+     "False": {
+      "share_of_candidates": 0.742,
+      "excess": 8.387,
+      "share_of_excess": 0.76
+     },
+     "True": {
+      "share_of_candidates": 0.258,
+      "excess": 2.648,
+      "share_of_excess": 0.24
+     }
+    },
+    "truth": {
+     "0": {
+      "share_of_candidates": 0.728,
+      "excess": -4.545,
+      "share_of_excess": -0.412
+     },
+     "1": {
+      "share_of_candidates": 0.272,
+      "excess": 15.58,
+      "share_of_excess": 1.412
+     }
+    },
+    "clear_pattern": [
+     "truth=1"
+    ]
+   }
+  }
+ },
+ "D3": {
+  "parihaka": {
+   "learned": [
+    0.424,
+    0.672,
+    0.584,
+    0.597,
+    0.569
+   ],
+   "hand": [
+    0.373,
+    0.555,
+    0.301,
+    0.39,
+    0.404
+   ],
+   "both": [
+    0.49,
+    0.711,
+    0.593,
+    0.616,
+    0.602
+   ]
+  },
+  "f3": {
+   "learned": [
+    0.6,
+    0.606,
+    0.371,
+    0.395,
+    0.493
+   ],
+   "hand": [
+    0.202,
+    0.331,
+    0.166,
+    0.301,
+    0.25
+   ],
+   "both": [
+    0.621,
+    0.646,
+    0.398,
+    0.501,
+    0.542
+   ]
+  }
+ }
+}
