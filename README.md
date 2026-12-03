@@ -3,6 +3,28 @@
 Code for Phase 1 of the geology-aware uncertainty project. The decision it serves is in the
 project doc `claude/decision-spec.md`; `phase1.toml` holds that spec's parameters.
 
+## Where things are (2026-12-03)
+Every experiment is registered in `experiments/REGISTRY.md` (numbers below are its rows) before it runs.
+Old experiment code stays in place, unchanged, so each registry row can be re-run; the table says what is current.
+
+| Role | Files |
+|---|---|
+| **Benchmark and scoring (current)** | `parihaka_audit.py`, `wells.py`, `scoring.py`, `pool_scores.py`, `baseline_ik.py` (+ `geo_distance.py` #11, `kriging_recal.py` #12, `ml_drift.py` #13/#16), `seismic_attributes.py`, `phase1.toml` |
+| **Second dataset, F3** (#14) | `experiments/f3_prepare.py`, `experiments/f3_min.toml`, `experiments/f3_wells_content_md5.txt` |
+| **Geology priors** (current) | `prior4.py` (#20), `prior5.py` (+ seismic features, #21), `prior6.py` (+ thin sheets, #25); checks `experiments/prior_check20/21/25.py` |
+| **B networks: prior-fitted transformers** | `pfn20.py` (B1, #20), `pfn21.py` (#21, failed), `pfn23.py` (B2′, #23), `pfn25.py` (B2″, #25, running); inputs `experiments/eval20_inputs.py`, `eval21_inputs.py`; transfer/scoring `experiments/decode20.py`, `unet_score_local.py` |
+| **C: generative posterior sampling** (current, #26) | `c26.py` (diffusion generator), `experiments/c26_real.py`, `c26_pack.py`, `c26_score_local.py` |
+| **Gates and diagnostics** | `experiments/gates.py` (#25/#26 gates), `diag22.py`, `diag24_*.py`, `ssl_diag18.py`, `coverage19.py`, `scaling_*.py` |
+| **Label-free seismic features** (#18) | `ssl_encoder.py`, `sim3.py`, `sim3_features.py` (encoder weights in `runs/ssl18/`) |
+| **U-Net line** (#9, #10, #15; retired) | `notebooks/unet_ensemble*.{py,ipynb}`, `notebooks/kaggle_unetcf_as_typed.py`, `notebooks/make_kaggle_*.py`, `experiments/patch15_cell.py` |
+| **Cross-survey synthetic line** (#17; retired) | `synthetic_lab.py`, `synthetic_lab2.py`, `realism_check.py`, `realism2.py`, `realism/`, `notebooks/xsurv.py`, `experiments/xsurv_score.py`, `experiments/realism17/` |
+| **Neural-process line** (#19; retired) | `np19.py`, `stack_models.py` |
+| **Early data audits** (Phase 1) | `run_audit.py`, `parihaka_audit.ipynb`, `volve_audit.py` + `audit_volve/` (Volve rejected: no usable labels), `wells_in_survey.py`, `audit_parihaka*/` |
+| **Results** | `runs/` (scores and pooled reports per experiment); write-ups in the project docs |
+
+Large data (`data/`, `data_f3/`, `*.npy`, `*.npz`) is git-ignored and re-creatable from the steps below.
+
+### Data-audit and benchmark scripts (Phase 1)
 | Script | Answers |
 |---|---|
 | `parihaka_audit.py` | Shape/axis/label sanity, amplitude health, facies by depth (→ evaluation window), sand-prone thickness (→ H), connected-body success base rates for an (H, A) sweep, coherence-based discontinuity map, frozen 4×4 block holdout with buffers and balanced folds |
