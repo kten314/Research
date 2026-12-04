@@ -91,6 +91,21 @@ def c1(enc):
             "gate": {"a_joint_crps": {s: {"better": bb, "worse": ww} for s, (bb, ww) in sig.items()}, "a_pass": a, "b_pass": b, "pass": a and b}}
 
 
+def c27():
+    """Gate #27 (S): Parihaka significantly better than B2' in >= 1 count; not significantly worse than B2' in any of the 8 cells;
+    not significantly worse than ik_mapblk in any cell. R and K reported the same way."""
+    res = {}
+    for v in ("tta27s", "tta27r", "tta27k"):
+        vb, vk = table(v, "pfn23"), table(v, "ik_mapblk")
+        res[v] = {"vs_B2prime": vb, "vs_ik_mapblk": vk,
+                  "a": any(c["sig_better"] for c in vb["parihaka"].values()),
+                  "b": not any(c["sig_worse"] for s in vb.values() for c in s.values()),
+                  "c": not any(c["sig_worse"] for s in vk.values() for c in s.values())}
+        res[v]["pass"] = res[v]["a"] and res[v]["b"] and res[v]["c"]
+    res["gate_27_S_pass"] = res["tta27s"]["pass"]
+    return res
+
+
 def show(res):
     def walk(d, ind=""):
         for k, v in d.items():
@@ -105,5 +120,5 @@ def show(res):
 
 
 if __name__ == "__main__":
-    res = c0() if sys.argv[1] == "c0" else c1(sys.argv[2])
+    res = c0() if sys.argv[1] == "c0" else c27() if sys.argv[1] == "c27" else c1(sys.argv[2])
     Path("/tmp/gates").mkdir(exist_ok=True); json.dump(res, open(f"/tmp/gates/gate_{sys.argv[1]}.json", "w"), indent=1, default=float); show(res)
