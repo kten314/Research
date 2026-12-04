@@ -83,6 +83,7 @@ def run(a):
         sets, scoring = {a.local: LOCAL[a.local]}, str(ROOT / "scoring.py")
     else:
         sets, code = kaggle_sets(); scoring = str(code / "scoring.py")
+        sys.path.insert(0, str(ROOT))                                   # current baseline_ik.py (block_folds, select_rk) ahead of the dataset's copy
     from parihaka_audit import load_array, to_il_xl_z
     from scoring import reservoir_lut
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True); scratch = Path(a.scratch)
