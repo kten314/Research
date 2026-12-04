@@ -104,7 +104,7 @@ def encode(a):
             c = draw_wells(rng, T, meta[m, :2]); wm = np.zeros((N, N), np.uint8); wm[c[:, 0], c[:, 1]] = 1; W[m, d] = wm
             wxy = torch.tensor(CELL[c], dtype=torch.float32, device=dev)[None]; wn = torch.tensor(T[c[:, 0], c[:, 1]], device=dev)[None]
             wf = torch.tensor(Fm[:, c[:, 0], c[:, 1]].T, device=dev)[None]
-            P[m, d] = encoder_pmap(enc, wxy, wn, wf, q, qf, dev, chunk=4096)[0].reshape(N, N).cpu().numpy()
+            P[m, d] = encoder_pmap(enc, wxy, wn, wf, q, qf, dev)[0].reshape(N, N).cpu().numpy()
         if m % 2000 == 0:
             print(f"encode {m}/{M} ({time.time() - t0:.0f} s)", flush=True)
     P.flush(); W.flush(); print("encoded", M, "maps x", D, "draws", flush=True)
