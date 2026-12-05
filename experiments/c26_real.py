@@ -116,7 +116,8 @@ def run(a):
                     P = c26.encoder_pmap(enc, torch.tensor(c26.CELL[uc], dtype=torch.float32, device=dev)[None], torch.tensor(Tc, dtype=torch.float32, device=dev)[None],
                                          torch.tensor(Fm[:, uc[:, 0], uc[:, 1]].T, device=dev)[None], q, qf, dev)[0].reshape(N, N).cpu().numpy()
                 g = torch.Generator(device=dev).manual_seed(26_000 + 100 * fold + n)
-                R = c26.sample(model, c26.cond_tensor(P, wm, Tw, Fm, ext), a.n_real, dev, gen=g, tau=a.tau)          # (R, N, N) in H units
+                R = (c26.sample(model, c26.cond_tensor(P, wm, Tw, Fm, ext), a.n_real, dev, gen=g, tau=a.tau) if a.cfg_w is None else
+                     __import__('c29').sample_cfg(model, c26.cond_tensor(P, wm, Tw, Fm, ext), a.n_real, dev, gen=g, w=a.cfg_w))          # (R, N, N) in H units
                 zc, a_z = depth_map(xy, ind, has, zc_w, split, (n_il, n_xl, nz), [25, 50, 100, 200, 400, 800, 1600, 3200, 6400], 0.05)
                 rd = scratch / key; rd.mkdir(parents=True, exist_ok=True)
                 for r in range(a.n_real):
@@ -154,5 +155,5 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["run", "export"]); ap.add_argument("--ckpt"); ap.add_argument("--enc")
     ap.add_argument("--feat-dir", default="."); ap.add_argument("--out", required=True); ap.add_argument("--local"); ap.add_argument("--n-real", type=int, default=16)
     ap.add_argument("--counts", type=int, nargs="+", default=[5, 15, 40, 300]); ap.add_argument("--device", default="cpu")
-    ap.add_argument("--scratch", default="/tmp/c26scratch"); ap.add_argument("--tau", type=float, default=1.0)
+    ap.add_argument("--scratch", default="/tmp/c26scratch"); ap.add_argument("--tau", type=float, default=1.0); ap.add_argument("--cfg-w", type=float, default=None)
     a = ap.parse_args(); {"run": run, "export": export}[a.cmd](a)
