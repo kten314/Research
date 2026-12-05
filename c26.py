@@ -217,11 +217,12 @@ def train(a):
 
 
 @torch.no_grad()
-def sample(model, cond, n_real, dev, steps=50, gen=None):
-    """DDIM (eta = 0 between steps, fresh noise per realization) with x0-replacement at well cells; cond (C, N, N) -> (n_real, N, N) thickness."""
+def sample(model, cond, n_real, dev, steps=50, gen=None, tau=1.0):
+    """DDIM (eta = 0 between steps, fresh noise per realization) with x0-replacement at well cells; cond (C, N, N) -> (n_real, N, N) thickness.
+    tau scales the starting noise (#28; tau = 1 is the #26 sampler, unchanged)."""
     ab = schedule(dev); c = torch.tensor(cond, device=dev)[None].repeat(n_real, 1, 1, 1)
     wm, wv = c[:, 2:3], c[:, 1:2]; ts = torch.linspace(TSTEPS - 1, 0, steps, device=dev).long()
-    x = torch.randn((n_real, 1, N, N), device=dev, generator=gen)
+    x = tau * torch.randn((n_real, 1, N, N), device=dev, generator=gen)
     for i, t in enumerate(ts):
         abt = ab[t]; eps = model(x, c, t.repeat(n_real))
         x0 = ((x - (1 - abt).sqrt() * eps) / abt.sqrt()).clamp(-1, 1); x0 = torch.where(wm > 0, wv, x0)
