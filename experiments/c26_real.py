@@ -82,7 +82,7 @@ def run(a):
     if a.local:
         sets, scoring = {a.local: LOCAL[a.local]}, str(ROOT / "scoring.py")
     else:
-        sets, code = kaggle_sets(); scoring = str(code / "scoring.py")
+        sets, code = kaggle_sets(); scoring = str(ROOT / "scoring.py")       # current scoring.py (joint block metrics); the dataset copy predates them
         sys.path.insert(0, str(ROOT))                                   # current baseline_ik.py (block_folds, select_rk) ahead of the dataset's copy
     from parihaka_audit import load_array, to_il_xl_z
     from scoring import reservoir_lut
