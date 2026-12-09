@@ -70,6 +70,37 @@ def pick_spaced(rng, cand_il, cand_xl, n, min_spacing, taken=()):
     return np.array(picked, int)
 
 
+def campaign(rng, labels, lut, z0, z1, H, train, n, min_spacing, p_near=0.7, r_far=25):
+    """REGISTRY #34: wells placed like a drilling campaign. round(n/3) exploration wells at random (>= 1), then each
+    later well, with probability p_near, 6-25 traces from a randomly chosen earlier successful well (>= H target samples
+    in the window; connectivity ignored), otherwise at random; all inside the training area, min_spacing apart."""
+    ti, tx = np.nonzero(train)
+    hit = lambda i, j: int(lut[np.asarray(labels[i, j, z0:z1]).astype(np.int64)].sum()) >= H
+    n_exp = max(1, round(n / 3))
+    k = pick_spaced(rng, ti, tx, n_exp, min_spacing)
+    chosen = [(int(ti[q]), int(tx[q])) for q in k]
+    succ = [c for c in chosen if hit(*c)]
+    ok = lambda p: train[p] and all((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 >= min_spacing ** 2 for q in chosen)
+    tries = 0
+    while len(chosen) < n and tries < 200 * n:
+        tries += 1
+        if succ and rng.random() < p_near:
+            c = succ[rng.integers(len(succ))]; r = rng.uniform(min_spacing, r_far); t = rng.uniform(0, 2 * np.pi)
+            p = (int(round(c[0] + r * np.cos(t))), int(round(c[1] + r * np.sin(t))))
+            if not (0 <= p[0] < train.shape[0] and 0 <= p[1] < train.shape[1]) or not ok(p):
+                continue
+        else:
+            q = rng.integers(ti.size); p = (int(ti[q]), int(tx[q]))
+            if not ok(p):
+                continue
+        chosen.append(p)
+        if hit(*p):
+            succ.append(p)
+    wi, wx = np.array([c[0] for c in chosen]), np.array([c[1] for c in chosen])
+    print(f"[wells] campaign: {n_exp} exploration, {len(chosen) - n_exp} later; {len(succ)} of {len(chosen)} successful")
+    return wi, wx
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--labels", required=True)
@@ -77,7 +108,7 @@ def main():
     ap.add_argument("--split", required=True)
     ap.add_argument("--fold", type=int, default=0)
     ap.add_argument("--n", type=int, default=15)
-    ap.add_argument("--mode", choices=["random", "cross_fault"], default="random")
+    ap.add_argument("--mode", choices=["random", "cross_fault", "campaign"], default="random")
     ap.add_argument("--fault-block")
     ap.add_argument("--porosity")
     ap.add_argument("--min-spacing", type=float, default=6.0, help="traces between wells")
@@ -101,6 +132,9 @@ def main():
     if a.mode == "random":
         idx = pick_spaced(rng, ti, tx, a.n, a.min_spacing)
         wi, wx = ti[idx], tx[idx]
+    elif a.mode == "campaign":
+        from scoring import reservoir_lut
+        wi, wx = campaign(rng, labels, reservoir_lut(cfg, labels), z0, z1, cfg["decision"]["net_thickness_samples"], train, a.n, a.min_spacing)
     else:
         if not a.fault_block:
             raise SystemExit("--mode cross_fault needs --fault-block (synthetic truth)")
