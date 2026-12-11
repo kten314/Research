@@ -1,0 +1,61 @@
+{
+  "fold": 0,
+  "H": 20,
+  "A": 25,
+  "C": 0.4,
+  "V": 1.0,
+  "window": [
+    320,
+    600
+  ],
+  "n_wells": 300,
+  "well_mode": "random",
+  "results": {
+    "stack": {
+      "n": 266,
+      "base_rate": 0.21804511278195488,
+      "brier": 0.021582388871551193,
+      "log_loss": 0.10288712727546774,
+      "ece": 0.03948974593461705,
+      "auc": 0.9832974137931034,
+      "top20pct_hit_rate": 0.9056603773584906,
+      "n_drilled": 63,
+      "payoff": 32.80000000000001,
+      "oracle_payoff": 34.8,
+      "regret": 1.9999999999999858,
+      "regret_per_candidate": 0.00751879699248115,
+      "reliability": [
+        {
+          "bin": "0.0-0.1",
+          "n": 196,
+          "mean_p": 0.03228229994776406,
+          "observed": 0.0
+        },
+        {
+          "bin": "0.2-0.3",
+          "n": 1,
+          "mean_p": 0.2353220238243957,
+          "observed": 0.0
+        },
+        {
+          "bin": "0.3-0.4",
+          "n": 6,
+          "mean_p": 0.37226371186603324,
+          "observed": 0.0
+        },
+        {
+          "bin": "0.9-1.0",
+          "n": 63,
+          "mean_p": 0.947746624346441,
+          "observed": 0.9206349206349206
+        }
+      ],
+      "method": "logistic stack of unet and ik_mapblk, fitted on the other folds",
+      "weights_logit_a_logit_b_bias": [
+        0.0022,
+        0.3417,
+        -0.2495
+      ]
+    }
+  }
+}

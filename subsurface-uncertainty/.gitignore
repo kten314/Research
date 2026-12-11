@@ -1,0 +1,13 @@
+# large data and generated binaries (re-creatable from the README steps)
+data/
+*.npy
+*.npz
+*.tar
+*.zip
+synth/
+# OS / Python clutter
+.DS_Store
+__pycache__/
+*.pyc
+data_f3/
+data/parihaka_full/window_320_600_f16.npy

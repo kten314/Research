@@ -1,0 +1,28 @@
+{
+  "name": "parihaka",
+  "shape": [
+    782,
+    590,
+    280
+  ],
+  "spec_centroid_hz": 33.858651907831785,
+  "f95_hz": 47.32142857142857,
+  "low_freq_power_share_lt8hz": 0.0016391981625929475,
+  "amp_excess_kurtosis": 4.064048767089844,
+  "lat_corr_lag1": 0.9629561901092529,
+  "lat_corr_lag8": 0.27399641275405884,
+  "discontinuity_share": 0.000752022681695595,
+  "rms_cv": 0.20738132297992706,
+  "rms_corr_len_traces": 157.5,
+  "rms_corr_len_frac_width": 0.2203411504616585,
+  "n_wells": 160,
+  "share_wells_with_target": 0.50625,
+  "thick_p10": 7.0,
+  "thick_p50": 21.0,
+  "thick_p90": 40.0,
+  "thick_p50_rel_window": 0.075,
+  "intervals_per_well": 1.4691358024691359,
+  "centre_rel_depth": 0.577107651741976,
+  "r_thick_rms": 0.5477409352591617,
+  "r_thick_bright": 0.6234471092653915
+}

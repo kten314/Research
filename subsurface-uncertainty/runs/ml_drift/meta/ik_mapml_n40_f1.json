@@ -1,0 +1,70 @@
+{
+  "method": "2.5D mapping: kriged net-reservoir thickness (mean + kriging std x correlated Gaussian field) and kriged reservoir depth; one contiguous interval per column",
+  "uses_seismic": false,
+  "thickness_drift": [],
+  "depth_drift": [],
+  "thickness_drift_coef": [
+    0.09446936347490065
+  ],
+  "range_thickness": 200,
+  "range_depth": 3200,
+  "sd_recalibration": null,
+  "ml_drift": {
+    "n_train": 150000,
+    "features": [
+      "bright_samples_s0",
+      "bright_samples_s8",
+      "bright_samples_s32",
+      "bright_center_t_s0",
+      "bright_center_t_s8",
+      "bright_center_t_s32",
+      "rms_s0",
+      "rms_s8",
+      "rms_s32",
+      "envelope_peak_t_s0",
+      "envelope_peak_t_s8",
+      "envelope_peak_t_s32"
+    ],
+    "n_iter": 100,
+    "train_r2_in_sample": 0.9815616437806672,
+    "train_r2_out_of_block": 0.7007677591038248,
+    "sill_residual_train": 50.10268125183149,
+    "sill_thickness_train": 167.4374429098222
+  },
+  "path_cost_beta_thickness": 0.0,
+  "path_cost_beta_depth": 0.0,
+  "path_embedding": {},
+  "loo_thickness_sq_err": {
+    "beta0:none@25": 3.719,
+    "beta0:none@50": 3.661,
+    "beta0:none@100": 3.513,
+    "beta0:none@200": 3.387,
+    "beta0:none@400": 3.52,
+    "beta0:none@800": 3.808,
+    "beta0:none@1600": 3.971,
+    "beta0:none@3200": 3.935,
+    "beta0:none@6400": 3.874
+  },
+  "loo_depth_sq_err": {
+    "beta0:none@25": 5305.118,
+    "beta0:none@50": 5171.222,
+    "beta0:none@100": 4630.057,
+    "beta0:none@200": 3482.543,
+    "beta0:none@400": 2267.455,
+    "beta0:none@800": 1535.413,
+    "beta0:none@1600": 1220.014,
+    "beta0:none@3200": 1142.385,
+    "beta0:none@6400": 1219.576
+  },
+  "range_at_grid_edge": false,
+  "n_wells": 40,
+  "n_real": 16,
+  "window": [
+    320,
+    600
+  ],
+  "cv": "blocks",
+  "fold": 1,
+  "seed": 0,
+  "runtime_s": 15.9
+}

@@ -1,0 +1,24 @@
+[decision]
+candidate_spacing_traces = 20
+eval_window_samples = [0, -1]
+net_thickness_sweep_samples = [5, 10, 15, 20, 25, 40]
+min_footprint_sweep_traces = [1, 25, 100, 400]
+net_thickness_samples = 20
+min_footprint_traces = 25
+success_value = 1.0
+well_cost = 0.4
+
+[parihaka]
+class_names = ["Upper North Sea", "Middle North Sea", "Lower North Sea", "Rijnland/Chalk", "Scruff", "Zechstein"]
+sand_prone = ["Scruff"]
+mixed = []
+axis_order = "il,xl,z"
+
+[holdout]
+grid = [4, 4]
+buffer_traces = 32
+n_folds = 4
+min_reservoir_share = 0.05
+seed = 20261124
+coherence_trace_halfwidth = 1
+coherence_window_samples = 11

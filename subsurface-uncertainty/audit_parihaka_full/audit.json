@@ -1,0 +1,217 @@
+{
+  "inputs": {
+    "seismic": null,
+    "labels": "/mnt/user-data/uploads/phase1/data/parihaka_full/parihaka_labels_train.npz",
+    "reused_maps_from": "/mnt/user-data/uploads/phase1/audit_parihaka_full"
+  },
+  "shape_il_xl_z": [
+    782,
+    590,
+    1006
+  ],
+  "eval_window_samples": [
+    320,
+    600
+  ],
+  "amplitude": {
+    "dtype": "float32",
+    "nonfinite_fraction_sampled": 0.0,
+    "percentiles": {
+      "0.1": -1903.2516643066406,
+      "1": -1073.364072265625,
+      "5": -621.8729492187499,
+      "50": 0.4862494170665741,
+      "95": 619.4179809570303,
+      "99": 1084.5167211914063,
+      "99.9": 1881.0957719726675
+    },
+    "mean": 0.6258679857860973,
+    "std": 390.43517165514237,
+    "abs_max_sampled": 4945.96875,
+    "fraction_at_abs_max_sampled": 5e-07,
+    "zero_fraction_sampled": 0.0
+  },
+  "label_base": 1,
+  "classes": [
+    {
+      "class": "Basement/Other",
+      "label_value": 1,
+      "voxels": 69718497,
+      "fraction": 0.150207379848526,
+      "z_first": 711,
+      "z_last": 1005,
+      "mean_abs_amp": 150.6031443620219,
+      "rms_amp": 213.25103357056656,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Slope Mudstone A",
+      "label_value": 2,
+      "voxels": 195916281,
+      "fraction": 0.4220984746512472,
+      "z_first": 107,
+      "z_last": 996,
+      "mean_abs_amp": 267.5279129775949,
+      "rms_amp": 379.54772481323204,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Mass Transport Deposit",
+      "label_value": 3,
+      "voxels": 19186361,
+      "fraction": 0.04133670601989519,
+      "z_first": 566,
+      "z_last": 848,
+      "mean_abs_amp": 348.53175970024864,
+      "rms_amp": 468.9373878279314,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Slope Mudstone B",
+      "label_value": 4,
+      "voxels": 133506097,
+      "fraction": 0.2876367375529217,
+      "z_first": 0,
+      "z_last": 754,
+      "mean_abs_amp": 329.49913244240804,
+      "rms_amp": 453.0415815728465,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Slope Valley",
+      "label_value": 5,
+      "voxels": 4619000,
+      "fraction": 0.009951561169202221,
+      "z_first": 334,
+      "z_last": 581,
+      "mean_abs_amp": 482.26430144616955,
+      "rms_amp": 655.3927277273041,
+      "sand_prone": true,
+      "mixed": false
+    },
+    {
+      "class": "Submarine Canyon System",
+      "label_value": 6,
+      "voxels": 41202044,
+      "fraction": 0.0887691407582077,
+      "z_first": 107,
+      "z_last": 754,
+      "mean_abs_amp": 263.1239673978935,
+      "rms_amp": 372.29252011111566,
+      "sand_prone": false,
+      "mixed": false
+    }
+  ],
+  "sand_prone_thickness": {
+    "traces_with_any_sand_prone": 0.4935541202479518,
+    "total_sand_samples_per_trace_given_any": {
+      "10": 6.0,
+      "25": 11.0,
+      "50": 19.0,
+      "75": 26.0,
+      "90": 37.0
+    },
+    "longest_run_samples_given_any": {
+      "10": 6.0,
+      "25": 10.0,
+      "50": 16.0,
+      "75": 21.0,
+      "90": 28.0
+    },
+    "with_mixed_traces_with_any": 0.4935541202479518
+  },
+  "connected_bodies": 21,
+  "cc_stride": 1,
+  "base_rate_by_A_then_H": {
+    "1": {
+      "5": 0.4792219274977896,
+      "10": 0.38992042440318303,
+      "15": 0.32891246684350134,
+      "20": 0.24491600353669318,
+      "25": 0.14765694076038904,
+      "40": 0.03713527851458886
+    },
+    "25": {
+      "5": 0.4792219274977896,
+      "10": 0.38992042440318303,
+      "15": 0.32891246684350134,
+      "20": 0.24491600353669318,
+      "25": 0.14765694076038904,
+      "40": 0.03713527851458886
+    },
+    "100": {
+      "5": 0.4792219274977896,
+      "10": 0.38992042440318303,
+      "15": 0.32891246684350134,
+      "20": 0.24491600353669318,
+      "25": 0.14765694076038904,
+      "40": 0.03713527851458886
+    },
+    "400": {
+      "5": 0.4792219274977896,
+      "10": 0.38992042440318303,
+      "15": 0.32891246684350134,
+      "20": 0.24491600353669318,
+      "25": 0.14765694076038904,
+      "40": 0.03713527851458886
+    }
+  },
+  "selected": {
+    "H": 20,
+    "A": 25,
+    "base_rate": 0.24491600353669318
+  },
+  "reservoir_classes": [
+    "Slope Valley"
+  ],
+  "folds": [
+    {
+      "fold": 0,
+      "blocks": 4,
+      "reservoir_blocks": 1,
+      "high_disc_blocks": 1,
+      "both": 0,
+      "candidates": 266,
+      "base_rate": 0.21804511278195488
+    },
+    {
+      "fold": 1,
+      "blocks": 4,
+      "reservoir_blocks": 1,
+      "high_disc_blocks": 1,
+      "both": 0,
+      "candidates": 290,
+      "base_rate": 0.2413793103448276
+    },
+    {
+      "fold": 2,
+      "blocks": 4,
+      "reservoir_blocks": 2,
+      "high_disc_blocks": 1,
+      "both": 0,
+      "candidates": 273,
+      "base_rate": 0.2454212454212454
+    },
+    {
+      "fold": 3,
+      "blocks": 4,
+      "reservoir_blocks": 2,
+      "high_disc_blocks": 1,
+      "both": 0,
+      "candidates": 302,
+      "base_rate": 0.271523178807947
+    }
+  ],
+  "split_hash": "4e8401c2d5e15e8f",
+  "notes": [
+    "axis_order=auto: shape (1006, 782, 590) -> treated axis 0 (longest) as time, axis 1 as inline, axis 2 as crossline. CHECK THIS on a section plot.",
+    "Seismic maps and amplitude statistics reused from /mnt/user-data/uploads/phase1/audit_parihaka_full (same volume and window).",
+    "Labels are 1-based; class i in the config = label value i+1.",
+    "Only 0 blocks have both reservoir and a high-discontinuity flag: the thesis test (does uncertainty track discontinuities?) has little data on this volume."
+  ],
+  "runtime_s": 13.5
+}

@@ -1,0 +1,28 @@
+{
+  "name": "f3",
+  "shape": [
+    601,
+    901,
+    255
+  ],
+  "spec_centroid_hz": 21.09513095251733,
+  "f95_hz": 41.17647058823529,
+  "low_freq_power_share_lt8hz": 0.18114377558231354,
+  "amp_excess_kurtosis": 3.6552038192749023,
+  "lat_corr_lag1": 0.9583197832107544,
+  "lat_corr_lag8": 0.4282854497432709,
+  "discontinuity_share": 0.0024854368932038834,
+  "rms_cv": 0.13742952048778534,
+  "rms_corr_len_traces": 143.5,
+  "rms_corr_len_frac_width": 0.1897383384333547,
+  "n_wells": 160,
+  "share_wells_with_target": 0.4,
+  "thick_p10": 12.0,
+  "thick_p50": 38.5,
+  "thick_p90": 94.0,
+  "thick_p50_rel_window": 0.15098039215686274,
+  "intervals_per_well": 1.0,
+  "centre_rel_depth": 0.8714767156862746,
+  "r_thick_rms": 0.4268467050787671,
+  "r_thick_bright": 0.3473914254834949
+}

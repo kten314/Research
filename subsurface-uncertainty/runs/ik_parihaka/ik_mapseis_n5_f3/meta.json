@@ -1,0 +1,73 @@
+{
+  "method": "2.5D mapping with seismic attributes as external drift (regression kriging)",
+  "uses_seismic": true,
+  "thickness_drift": [
+    "bright_samples"
+  ],
+  "depth_drift": [],
+  "thickness_drift_coef": [
+    4.404118941523298,
+    3.7923385018204434
+  ],
+  "range_thickness": 800,
+  "range_depth": 25,
+  "loo_thickness_sq_err": {
+    "none@25": 73.375,
+    "none@50": 73.293,
+    "none@100": 70.859,
+    "none@200": 60.705,
+    "none@400": 47.165,
+    "none@800": 36.713,
+    "none@1600": 30.784,
+    "none@3200": 28.534,
+    "none@6400": 29.231,
+    "bright_samples@25": 17.158,
+    "bright_samples@50": 17.155,
+    "bright_samples@100": 17.069,
+    "bright_samples@200": 16.591,
+    "bright_samples@400": 15.739,
+    "bright_samples@800": 15.681,
+    "bright_samples@1600": 17.004,
+    "bright_samples@3200": 18.672,
+    "bright_samples@6400": 19.606,
+    "rms@25": 63.94,
+    "rms@50": 63.967,
+    "rms@100": 64.796,
+    "rms@200": 68.458,
+    "rms@400": 72.818,
+    "rms@800": 73.739,
+    "rms@1600": 72.165,
+    "rms@3200": 70.569,
+    "rms@6400": 69.571,
+    "bright_samples+rms@25": 52.545,
+    "bright_samples+rms@50": 52.541,
+    "bright_samples+rms@100": 52.415,
+    "bright_samples+rms@200": 52.089,
+    "bright_samples+rms@400": 52.753,
+    "bright_samples+rms@800": 55.314,
+    "bright_samples+rms@1600": 58.707,
+    "bright_samples+rms@3200": 61.12,
+    "bright_samples+rms@6400": 61.577
+  },
+  "loo_depth_sq_err": {
+    "none@25": 7767.875,
+    "none@50": 7767.875,
+    "none@100": 7767.894,
+    "none@200": 7776.995,
+    "none@400": 7936.204,
+    "none@800": 8450.586,
+    "none@1600": 9093.371,
+    "none@3200": 9504.497,
+    "none@6400": 9549.805
+  },
+  "range_at_grid_edge": false,
+  "n_wells": 5,
+  "n_real": 16,
+  "window": [
+    320,
+    600
+  ],
+  "fold": 3,
+  "seed": 0,
+  "runtime_s": 10.8
+}

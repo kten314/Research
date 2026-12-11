@@ -1,0 +1,49 @@
+{
+  "name": "faulted",
+  "shape_il_xl": [
+    160,
+    160
+  ],
+  "window": [
+    0,
+    256
+  ],
+  "H": 10,
+  "reservoir_fraction": 0.022761077880859376,
+  "traces_with_reservoir": 0.76109375,
+  "thickness_p10_p50_p90": [
+    2.0,
+    8.0,
+    13.0
+  ],
+  "base_rate_H": 0.3001171875,
+  "base_rate_H_among_traces_with_reservoir": 0.3943235475261753,
+  "dominant_freq_hz": 23.4375,
+  "reservoir_rms_contrast": 3.066069481293561,
+  "lateral_corr_len_traces": [
+    55,
+    57
+  ],
+  "lateral_corr_len_fraction_of_width": [
+    0.344,
+    0.356
+  ],
+  "attribute_vs_thickness_r": {
+    "bright_center_t": {
+      "overall": -0.674,
+      "local": -0.403
+    },
+    "bright_samples": {
+      "overall": 0.723,
+      "local": 0.731
+    },
+    "envelope_peak_t": {
+      "overall": -0.286,
+      "local": -0.249
+    },
+    "rms": {
+      "overall": 0.527,
+      "local": 0.619
+    }
+  }
+}

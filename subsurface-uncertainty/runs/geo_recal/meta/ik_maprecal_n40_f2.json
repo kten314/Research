@@ -1,0 +1,88 @@
+{
+  "method": "2.5D mapping: kriged net-reservoir thickness (mean + kriging std x correlated Gaussian field) and kriged reservoir depth; one contiguous interval per column",
+  "uses_seismic": false,
+  "thickness_drift": [],
+  "depth_drift": [],
+  "thickness_drift_coef": [
+    9.225
+  ],
+  "range_thickness": 3200,
+  "range_depth": 3200,
+  "sd_recalibration": {
+    "theta": [
+      1.0371953665008387,
+      0.3145230013296111,
+      -0.24523586720644633,
+      0.09133050970398399,
+      1.1890158107349997,
+      0.1265333134184175
+    ],
+    "mu": [
+      4.787567007627993,
+      0.7114666666666667,
+      -0.06251546607241369,
+      -0.0755335336053822,
+      -0.003147923010907959
+    ],
+    "sd": [
+      0.36138041658083325,
+      0.45308040102721064,
+      0.9687609722010745,
+      1.0143158539744006,
+      0.9870038344452793
+    ],
+    "nll": 2.569210745867621,
+    "nll_unscaled": 4.180851109404782,
+    "features": [
+      "log_dist",
+      "lineament_between",
+      "bright_samples",
+      "rms",
+      "grad_envelope_peak_t"
+    ],
+    "train_traces": 30000,
+    "train_abs_z_median_before": 0.5481263612152243,
+    "train_abs_z_median_after": 0.30828034024213335,
+    "test_multiplier_quantiles": [
+      0.546147627348727,
+      1.3829347700992634,
+      3.4073500537420873
+    ]
+  },
+  "path_cost_beta_thickness": 0.0,
+  "path_cost_beta_depth": 0.0,
+  "path_embedding": {},
+  "loo_thickness_sq_err": {
+    "beta0:none@25": 276.923,
+    "beta0:none@50": 276.088,
+    "beta0:none@100": 254.574,
+    "beta0:none@200": 203.371,
+    "beta0:none@400": 157.761,
+    "beta0:none@800": 128.358,
+    "beta0:none@1600": 113.606,
+    "beta0:none@3200": 109.792,
+    "beta0:none@6400": 114.164
+  },
+  "loo_depth_sq_err": {
+    "beta0:none@25": 4042.364,
+    "beta0:none@50": 4080.495,
+    "beta0:none@100": 3942.07,
+    "beta0:none@200": 3402.677,
+    "beta0:none@400": 2760.172,
+    "beta0:none@800": 2201.397,
+    "beta0:none@1600": 1857.572,
+    "beta0:none@3200": 1774.342,
+    "beta0:none@6400": 1909.878
+  },
+  "range_at_grid_edge": false,
+  "n_wells": 40,
+  "n_real": 16,
+  "window": [
+    320,
+    600
+  ],
+  "cv": "blocks",
+  "fold": 2,
+  "seed": 0,
+  "runtime_s": 11.9
+}

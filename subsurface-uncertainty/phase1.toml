@@ -1,0 +1,85 @@
+# Phase 1 configuration — the machine-readable half of the decision spec
+# (claude/decision-spec.md in the project). Values marked DEFAULT are starting
+# points to revisit after the first audit run; values marked DECIDE need an owner.
+
+[decision]
+# Candidate drill locations: vertical wells on a regular lattice inside test blocks.
+candidate_spacing_traces = 20          # DEFAULT
+# Evaluation window in samples (Parihaka is time-migrated, 4 ms sampling).
+# DECIDE after reading the vertical class profile from the audit.
+# -1 means "to the bottom of the volume".
+eval_window_samples = [320, 600]    # v0.2: Slope Valley occurs in samples 334-581
+# Success rule: the well penetrates >= H samples of reservoir that belongs to a
+# connected body whose map footprint is >= A trace columns.
+# The audit sweeps these to show the success base rate for each pair.
+net_thickness_sweep_samples = [5, 10, 15, 20, 25, 40]
+min_footprint_sweep_traces = [1, 25, 100, 400]
+# v0.7 (2026-11-24): raised from 10 after the full-resolution audit. At H=10 nearly every trace that
+# hits Slope Valley succeeds (78%), so the test reduces to one boundary; at H=20 success among those
+# traces is 49% and the overall base rate 0.24 (below C=0.4: an uninformed model drills nothing).
+net_thickness_samples = 20
+min_footprint_traces = 25             # DECIDE
+# Simple payoff, normalised: drill if p_success > well_cost / success_value.
+success_value = 1.0
+well_cost = 0.4                       # adopted 2026-11-24: drill if P(success) > 0.4
+
+[parihaka]
+# Class names in the published order. The audit detects 0- vs 1-based labels.
+class_names = [
+  "Basement/Other",
+  "Slope Mudstone A",
+  "Mass Transport Deposit",
+  "Slope Mudstone B",
+  "Slope Valley",
+  "Submarine Canyon System",
+]
+# ASSUMPTION (v0.2): only Slope Valley counts as reservoir. Including Submarine Canyon System
+# made every candidate succeed (it is present in every trace), so it is excluded.
+sand_prone = ["Slope Valley"]
+# Optional sensitivity classes, reported alongside (sand_prone + mixed). Empty in v0.2.
+mixed = []
+# Axis order of the arrays on disk: any permutation of "il", "xl", "z".
+# "auto" assumes the longest axis is time (true for the public volume) and warns.
+axis_order = "auto"
+
+[holdout]
+# Lateral block grid over (inline, crossline); buffers are dropped from training.
+grid = [4, 4]                         # DEFAULT
+buffer_traces = 32                    # DEFAULT: must exceed model receptive field
+n_folds = 4
+# A block "contains reservoir" if at least this share of its traces has >= H reservoir samples.
+# Folds are stratified on this flag and on the high-discontinuity flag.
+min_reservoir_share = 0.05
+seed = 20261124
+# Coherence window for the fault proxy used to flag blocks cut by discontinuities.
+coherence_trace_halfwidth = 1         # 3x3 traces
+coherence_window_samples = 11
+
+[volve]
+# Curve aliases, matched case-insensitively against LAS mnemonics.
+aliases.GR = ["GR", "GR_ARC", "GRD", "GRC", "SGR", "CGR", "GR_CAL", "ARC_GR_RT", "ARC_GR_UNC_RT", "GRMA_ECO_RT", "GRMA", "GRM1"]
+aliases.RHOB = ["RHOB", "DEN", "RHOZ", "DENS"]
+aliases.NPHI = ["NPHI", "NEU", "TNPH", "NPOR"]
+aliases.DT = ["DT", "AC", "DTC", "DTCO"]
+aliases.PHI = ["PHIF", "PHIT", "PHIE", "PHI", "POR"]
+aliases.VSH = ["VSH", "VSHALE", "VCL", "VCLAY", "VSH_GR"]
+aliases.SW = ["SW", "SWE", "SWT"]
+aliases.PERM = ["KLOGH", "KLOGH_NEW", "KLOG", "PERM", "KH"]
+aliases.TVD = ["TVD", "TVDSS", "TVD_SS", "TVDE"]
+aliases.SANDFLAG = ["SAND_FLAG"]
+# Truth priority: Equinor's SAND_FLAG curve where present, else these cutoffs.
+# Calibrated 2026-11-24 against SAND_FLAG over 29,588 Hugin samples in 10 wells:
+#   VSH <= 0.50 & PHIF >= 0.10 agrees 98.9% (0.40 & 0.10: 95.3%)
+#   GR-index alone (no porosity): best ~80% agreement; 0.35 matches the sand fraction (0.69 vs 0.71)
+vsh_max = 0.50
+phi_min = 0.10
+gr_index_max = 0.35
+rho_matrix = 2.65   # density porosity for wells with RHOB but no PHI curve
+rho_fluid = 1.0
+# Formation used for the net-reservoir summary when a tops file is supplied.
+# Names as written in Volve's Well_picks_Volve_v1.dat
+target_top = "Hugin Fm. VOLVE Top"
+target_base = "Hugin Fm. VOLVE Base"
+# A picked well with no target picks counts as "target absent" (zero net) only if it
+# was also picked at one of these deeper surfaces; otherwise the target was not reached.
+below_target = ["Sleipner Fm. Top", "Skagerrak Fm. Top", "Smith Bank Fm. Top"]

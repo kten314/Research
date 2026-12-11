@@ -1,0 +1,5 @@
+step 200: BCE 0.0972 (91 s)
+step 400: BCE 0.0460 (182 s)
+step 600: BCE 0.0336 (264 s)
+step 800: BCE 0.0318 (349 s)
+step 1000: BCE 0.0266 (435 s)

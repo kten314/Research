@@ -1,0 +1,50 @@
+{
+  "name": "plk1",
+  "shape_il_xl": [
+    160,
+    160
+  ],
+  "window": [
+    0,
+    256
+  ],
+  "H": 20,
+  "reservoir_fraction": 0.05053817749023438,
+  "traces_with_reservoir": 0.6814453125,
+  "thickness_p10_p50_p90": [
+    3.0,
+    5.0,
+    50.0
+  ],
+  "base_rate_H": 0.2551953125,
+  "base_rate_H_among_traces_with_reservoir": 0.3744912582401834,
+  "dominant_freq_hz": 31.25,
+  "reservoir_rms_contrast": 1.8916200108137833,
+  "lateral_corr_len_traces": [
+    33,
+    17
+  ],
+  "lateral_corr_len_fraction_of_width": [
+    0.206,
+    0.106
+  ],
+  "lineament_p90_fraction_in_res": 0.08936658068214388,
+  "attribute_vs_thickness_r": {
+    "bright_center_t": {
+      "overall": -0.144,
+      "local": -0.097
+    },
+    "bright_samples": {
+      "overall": 0.457,
+      "local": 0.35
+    },
+    "envelope_peak_t": {
+      "overall": -0.019,
+      "local": -0.044
+    },
+    "rms": {
+      "overall": 0.378,
+      "local": 0.316
+    }
+  }
+}

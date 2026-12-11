@@ -1,0 +1,208 @@
+{
+  "inputs": {
+    "seismic": "/Users/student/Downloads/phase1/data/parihaka/parihaka_seismic.npy",
+    "labels": "/Users/student/Downloads/phase1/data/parihaka/parihaka_labels.npy"
+  },
+  "shape_il_xl_z": [
+    196,
+    590,
+    1006
+  ],
+  "eval_window_samples": [
+    320,
+    600
+  ],
+  "amplitude": {
+    "dtype": "float32",
+    "nonfinite_fraction_sampled": 0.0,
+    "percentiles": {
+      "0.1": -1899.8784584960938,
+      "1": -1068.4969482421875,
+      "5": -620.2495239257812,
+      "50": 1.1070542335510254,
+      "95": 618.9951782226551,
+      "99": 1083.691911621094,
+      "99.9": 1896.3988588867478
+    },
+    "mean": 0.8874855526395763,
+    "std": 389.9419996117461,
+    "abs_max_sampled": 4811.796875,
+    "fraction_at_abs_max_sampled": 5e-07,
+    "zero_fraction_sampled": 0.0
+  },
+  "label_base": 0,
+  "classes": [
+    {
+      "class": "Basement/Other",
+      "label_value": 0,
+      "voxels": 17488485,
+      "fraction": 0.1503301618858279,
+      "z_first": 711,
+      "z_last": 1005,
+      "mean_abs_amp": 150.56689152277295,
+      "rms_amp": 213.19368988000363,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Slope Mudstone A",
+      "label_value": 1,
+      "voxels": 49010782,
+      "fraction": 0.42129428548047587,
+      "z_first": 107,
+      "z_last": 996,
+      "mean_abs_amp": 267.5442634741905,
+      "rms_amp": 379.60361287390833,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Mass Transport Deposit",
+      "label_value": 2,
+      "voxels": 4788648,
+      "fraction": 0.04116298404660243,
+      "z_first": 566,
+      "z_last": 848,
+      "mean_abs_amp": 348.46121111414186,
+      "rms_amp": 468.8731393854475,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Slope Mudstone B",
+      "label_value": 3,
+      "voxels": 33412532,
+      "fraction": 0.28721249122353393,
+      "z_first": 0,
+      "z_last": 754,
+      "mean_abs_amp": 329.43417565805595,
+      "rms_amp": 452.94294504430724,
+      "sand_prone": false,
+      "mixed": false
+    },
+    {
+      "class": "Slope Valley",
+      "label_value": 4,
+      "voxels": 1155937,
+      "fraction": 0.009936377927523067,
+      "z_first": 334,
+      "z_last": 581,
+      "mean_abs_amp": 482.09216927633605,
+      "rms_amp": 655.1684418535631,
+      "sand_prone": true,
+      "mixed": false
+    },
+    {
+      "class": "Submarine Canyon System",
+      "label_value": 5,
+      "voxels": 10477456,
+      "fraction": 0.09006369943603684,
+      "z_first": 107,
+      "z_last": 754,
+      "mean_abs_amp": 263.95813258322283,
+      "rms_amp": 373.31654761833016,
+      "sand_prone": false,
+      "mixed": false
+    }
+  ],
+  "sand_prone_thickness": {
+    "traces_with_any_sand_prone": 0.4926841923209962,
+    "total_sand_samples_per_trace_given_any": {
+      "10": 6.0,
+      "25": 11.0,
+      "50": 19.0,
+      "75": 26.0,
+      "90": 37.0
+    },
+    "longest_run_samples_given_any": {
+      "10": 6.0,
+      "25": 10.0,
+      "50": 16.0,
+      "75": 21.0,
+      "90": 28.0
+    },
+    "with_mixed_traces_with_any": 0.4926841923209962
+  },
+  "connected_bodies": 11,
+  "cc_stride": 1,
+  "base_rate_by_A_then_H": {
+    "1": {
+      "5": 0.4793103448275862,
+      "10": 0.3931034482758621,
+      "20": 0.25862068965517243,
+      "40": 0.03103448275862069
+    },
+    "25": {
+      "5": 0.4793103448275862,
+      "10": 0.3931034482758621,
+      "20": 0.25862068965517243,
+      "40": 0.03103448275862069
+    },
+    "100": {
+      "5": 0.4793103448275862,
+      "10": 0.3931034482758621,
+      "20": 0.25862068965517243,
+      "40": 0.03103448275862069
+    },
+    "400": {
+      "5": 0.4793103448275862,
+      "10": 0.3931034482758621,
+      "20": 0.25862068965517243,
+      "40": 0.03103448275862069
+    }
+  },
+  "selected": {
+    "H": 10,
+    "A": 25,
+    "base_rate": 0.3931034482758621
+  },
+  "reservoir_classes": [
+    "Slope Valley"
+  ],
+  "folds": [
+    {
+      "fold": 0,
+      "blocks": 4,
+      "reservoir_blocks": 3,
+      "high_disc_blocks": 1,
+      "both": 1,
+      "candidates": 80,
+      "base_rate": 0.3375
+    },
+    {
+      "fold": 1,
+      "blocks": 4,
+      "reservoir_blocks": 2,
+      "high_disc_blocks": 1,
+      "both": 0,
+      "candidates": 63,
+      "base_rate": 0.2857142857142857
+    },
+    {
+      "fold": 2,
+      "blocks": 4,
+      "reservoir_blocks": 2,
+      "high_disc_blocks": 1,
+      "both": 0,
+      "candidates": 75,
+      "base_rate": 0.4266666666666667
+    },
+    {
+      "fold": 3,
+      "blocks": 4,
+      "reservoir_blocks": 2,
+      "high_disc_blocks": 1,
+      "both": 0,
+      "candidates": 72,
+      "base_rate": 0.5138888888888888
+    }
+  ],
+  "split_hash": "5e618626c1198a83",
+  "notes": [
+    "axis_order=auto: shape (196, 590, 1006) -> treated axis 2 (longest) as time, axis 0 as inline, axis 1 as crossline. CHECK THIS on a section plot.",
+    "Labels are 0-based; class i in the config = label value i+0.",
+    "Blocks ['B00', 'B01', 'B02', 'B03', 'B10', 'B11', 'B12', 'B13', 'B20', 'B21', 'B22', 'B23', 'B30', 'B31', 'B32', 'B33'] are not wider than 2x buffer; reduce grid or buffer.",
+    "Only 1 blocks have both reservoir and a high-discontinuity flag: the thesis test (does uncertainty track discontinuities?) has little data on this volume."
+  ],
+  "runtime_s": 5.6
+}
