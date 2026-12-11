@@ -101,18 +101,24 @@ def ok_weights(xy_w, xy_t, a, nugget):
 
 
 def cv_rk(xy, v, F, folds, cands):
-    """Block-CV squared error of regression kriging for every (drift, range); also the out-of-fold drift prediction."""
+    """Block-CV squared error of regression kriging for every (drift, range); also the out-of-fold drift prediction.
+    Kriging weights depend only on the well positions and the range, so they are solved once per (fold, range)."""
     table, oof = {}, {}
+    Wc = {}
+    def wk(i, r):
+        if (i, r) not in Wc:
+            ho, tr = folds[i]; Wc[(i, r)] = ok_weights(xy[tr], xy[ho], r, NUGGET)
+        return Wc[(i, r)]
     for name, cols, lam in cands:
         X = F[:, [MAPS.index(c) for c in cols]] if cols else np.empty((len(v), 0))
         o = np.full(len(v), np.nan)
         errs = {r: [] for r in RANGES}
-        for ho, tr in folds:
+        for i, (ho, tr) in enumerate(folds):
             if len(tr) < (X.shape[1] + 2 if lam == 0 else 3):
                 continue
             beta = drift_fit(X[tr], v[tr], lam); res = v[tr] - drift_eval(beta, X[tr]); o[ho] = drift_eval(beta, X[ho])
             for r in RANGES:
-                pred = o[ho] + ok_weights(xy[tr], xy[ho], r, NUGGET) @ res
+                pred = o[ho] + wk(i, r) @ res
                 errs[r].extend(((pred - v[ho]) ** 2).tolist())
         for r in RANGES:
             if errs[r]:
