@@ -1,0 +1,13 @@
+{
+ "model": "logit@0.01",
+ "cv_brier_by_model": {
+  "logit@0.01": 1.0,
+  "logit@0.1": 1.0,
+  "logit@1": 1.0,
+  "logit@10": 1.0,
+  "hgb": 1.0
+ },
+ "cv_brier_success": 1.0,
+ "cv_n": 1,
+ "runtime_s": 11.5
+}

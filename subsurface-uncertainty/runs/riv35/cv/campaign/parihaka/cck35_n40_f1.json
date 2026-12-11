@@ -1,0 +1,18 @@
+{
+ "secondary": "ssl_pc1+ssl_pc2",
+ "rho": 0.7340198591687481,
+ "range": 1600,
+ "cv_mse": 98.31620487258806,
+ "depth": {
+  "drift": "ssl_pc2+ssl_pc4",
+  "range": 25
+ },
+ "simulation": "Markov-1 collocated simple cokriging; conditioning by cokriging of an unconditional Gaussian pair (exponential covariance, randomized spectral method)",
+ "mean_sd_check": [
+  0.193863714826806,
+  0.7767142240717881
+ ],
+ "cv_brier_success": 0.13897440660381316,
+ "cv_n": 40,
+ "runtime_s": 79.1
+}

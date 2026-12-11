@@ -1,0 +1,147 @@
+joint_pooled:
+  parihaka:
+    c26:
+      n_blocks: 64
+      mean_crps: 3.9227421875
+      coverage_80: 0.5
+    ik_mapblk:
+      n_blocks: 64
+      mean_crps: 3.2533234375000006
+      coverage_80: 0.484375
+    delta_crps: 0.66941875
+    delta_crps_ci95: [-0.02861644531249994, 1.3958637890624994]
+  f3:
+    c26:
+      n_blocks: 64
+      mean_crps: 7.780803125
+      coverage_80: 0.390625
+    ik_mapblk:
+      n_blocks: 64
+      mean_crps: 10.079635937499999
+      coverage_80: 0.390625
+    delta_crps: -2.2988328125000006
+    delta_crps_ci95: [-3.8751784765624997, -0.8503495312500005]
+joint_by_count:
+  parihaka:
+    5:
+      c26:
+        n_blocks: 16
+        mean_crps: 6.544549999999999
+        coverage_80: 0.375
+      ik_mapblk:
+        n_blocks: 16
+        mean_crps: 5.46329375
+        coverage_80: 0.125
+      delta_crps: 1.0812562499999998
+      delta_crps_ci95: [-0.7950962500000001, 2.9864474999999993]
+    15:
+      c26:
+        n_blocks: 16
+        mean_crps: 4.21658125
+        coverage_80: 0.5
+      ik_mapblk:
+        n_blocks: 16
+        mean_crps: 3.6654625000000003
+        coverage_80: 0.4375
+      delta_crps: 0.55111875
+      delta_crps_ci95: [-1.03454171875, 2.2792854687499995]
+    40:
+      c26:
+        n_blocks: 16
+        mean_crps: 2.56575
+        coverage_80: 0.625
+      ik_mapblk:
+        n_blocks: 16
+        mean_crps: 2.1934875
+        coverage_80: 0.875
+      delta_crps: 0.3722625
+      delta_crps_ci95: [-0.3421092187500001, 1.1439279687499997]
+    300:
+      c26:
+        n_blocks: 16
+        mean_crps: 2.3640875
+        coverage_80: 0.5
+      ik_mapblk:
+        n_blocks: 16
+        mean_crps: 1.6910500000000002
+        coverage_80: 0.5
+      delta_crps: 0.6730375
+      delta_crps_ci95: [0.010652343749999963, 1.4327879687499994]
+  f3:
+    5:
+      c26:
+        n_blocks: 16
+        mean_crps: 10.04825625
+        coverage_80: 0.3125
+      ik_mapblk:
+        n_blocks: 16
+        mean_crps: 13.02875625
+        coverage_80: 0.125
+      delta_crps: -2.980500000000001
+      delta_crps_ci95: [-6.4551965625, 0.34622968749999916]
+    15:
+      c26:
+        n_blocks: 16
+        mean_crps: 7.9230875
+        coverage_80: 0.4375
+      ik_mapblk:
+        n_blocks: 16
+        mean_crps: 10.7198375
+        coverage_80: 0.5625
+      delta_crps: -2.7967500000000003
+      delta_crps_ci95: [-6.85873828125, 0.8397492187499973]
+    40:
+      c26:
+        n_blocks: 16
+        mean_crps: 8.17066875
+        coverage_80: 0.3125
+      ik_mapblk:
+        n_blocks: 16
+        mean_crps: 10.3814875
+        coverage_80: 0.3125
+      delta_crps: -2.2108187500000005
+      delta_crps_ci95: [-4.945670625000001, -0.02957046875000441]
+    300:
+      c26:
+        n_blocks: 16
+        mean_crps: 4.9812
+        coverage_80: 0.5
+      ik_mapblk:
+        n_blocks: 16
+        mean_crps: 6.1884625
+        coverage_80: 0.5625
+      delta_crps: -1.2072625000000001
+      delta_crps_ci95: [-2.9368164062500006, 0.6027560937499998]
+vs_encoder:
+  parihaka:
+    5: Brier 0.155 vs 0.129  Δ +0.0258 [-0.0144, +0.0678]
+    15: Brier 0.119 vs 0.115  Δ +0.0044 [-0.0177, +0.0287]
+    40: Brier 0.073 vs 0.080  Δ -0.0070 [-0.0323, +0.0148]
+    300: Brier 0.078 vs 0.074  Δ +0.0037 [-0.0293, +0.0321]
+  f3:
+    5: Brier 0.157 vs 0.128  Δ +0.0288 [-0.0008, +0.0570]
+    15: Brier 0.121 vs 0.104  Δ +0.0168 [-0.0128, +0.0467]
+    40: Brier 0.121 vs 0.088  Δ +0.0324 [+0.0125, +0.0534]  WORSE
+    300: Brier 0.075 vs 0.063  Δ +0.0118 [+0.0046, +0.0209]  WORSE
+vs_ik_mapblk:
+  parihaka:
+    5: Brier 0.155 vs 0.139  Δ +0.0155 [-0.0371, +0.0660]
+    15: Brier 0.119 vs 0.090  Δ +0.0292 [-0.0188, +0.0844]
+    40: Brier 0.073 vs 0.062  Δ +0.0108 [-0.0064, +0.0274]
+    300: Brier 0.078 vs 0.055  Δ +0.0231 [+0.0049, +0.0442]  WORSE
+  f3:
+    5: Brier 0.157 vs 0.225  Δ -0.0683 [-0.1665, +0.0079]
+    15: Brier 0.121 vs 0.234  Δ -0.1130 [-0.2272, -0.0187]  BETTER
+    40: Brier 0.121 vs 0.212  Δ -0.0909 [-0.1595, -0.0305]  BETTER
+    300: Brier 0.075 vs 0.135  Δ -0.0602 [-0.1089, -0.0124]  BETTER
+gate:
+  a_joint_crps:
+    parihaka:
+      better: False
+      worse: False
+    f3:
+      better: True
+      worse: False
+  a_pass: True
+  b_pass: False
+  pass: False

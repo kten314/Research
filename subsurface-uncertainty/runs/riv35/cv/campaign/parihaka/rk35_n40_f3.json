@@ -1,0 +1,13 @@
+{
+ "thickness_drift": "ridge@30",
+ "range": 3200,
+ "cv_mse": 86.99867527221072,
+ "depth": {
+  "drift": "ssl_pc1+bright_center_t",
+  "range": 25
+ },
+ "simulation": "kriged mean + kriging sd x correlated Gaussian field (as ik_mapblk)",
+ "cv_brier_success": 0.05794644320858312,
+ "cv_n": 40,
+ "runtime_s": 79.3
+}

@@ -1,0 +1,295 @@
+{
+ "fold": 3,
+ "H": 20,
+ "A": 25,
+ "C": 0.4,
+ "V": 1.0,
+ "window": [
+  320,
+  600
+ ],
+ "n_wells": 300,
+ "well_mode": "random",
+ "results": {
+  "prior": {
+   "n": 302,
+   "base_rate": 0.271523178807947,
+   "brier": 0.19981044885945554,
+   "log_loss": 0.5902664031627279,
+   "ece": 0.04485651214128039,
+   "auc": 0.5,
+   "top20pct_hit_rate": 0.0,
+   "n_drilled": 0,
+   "payoff": 0.0,
+   "oracle_payoff": 49.2,
+   "regret": 49.2,
+   "regret_per_candidate": 0.16291390728476823,
+   "reliability": [
+    {
+     "bin": "0.2-0.3",
+     "n": 302,
+     "mean_p": 0.22666666666666663,
+     "observed": 0.271523178807947
+    }
+   ],
+   "method": "constant = well success rate"
+  },
+  "nearest": {
+   "n": 302,
+   "base_rate": 0.271523178807947,
+   "brier": 0.17149238753153787,
+   "log_loss": 0.5184286922920495,
+   "ece": 0.0946280231274294,
+   "auc": 0.8487527716186253,
+   "top20pct_hit_rate": 0.8333333333333334,
+   "n_drilled": 10,
+   "payoff": 5.999999999999999,
+   "oracle_payoff": 49.2,
+   "regret": 43.2,
+   "regret_per_candidate": 0.14304635761589404,
+   "reliability": [
+    {
+     "bin": "0.1-0.2",
+     "n": 58,
+     "mean_p": 0.18616411452142967,
+     "observed": 0.034482758620689655
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 208,
+     "mean_p": 0.2256661601383772,
+     "observed": 0.2403846153846154
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 26,
+     "mean_p": 0.3434605167438465,
+     "observed": 0.7692307692307693
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 10,
+     "mean_p": 0.4351320913636779,
+     "observed": 1.0
+    }
+   ],
+   "method": "distance-only decay, L = 30.0 traces"
+  },
+  "oracle": {
+   "n": 302,
+   "base_rate": 0.271523178807947,
+   "brier": 1.0000000000156156e-12,
+   "log_loss": 1.000000500029089e-06,
+   "ece": 9.999999999776628e-07,
+   "auc": 1.0,
+   "top20pct_hit_rate": 1.0,
+   "n_drilled": 82,
+   "payoff": 49.199999999999996,
+   "oracle_payoff": 49.2,
+   "regret": 7.105427357601002e-15,
+   "regret_per_candidate": 2.352790515761921e-17,
+   "reliability": [
+    {
+     "bin": "0.0-0.1",
+     "n": 220,
+     "mean_p": 1.0000000000000002e-06,
+     "observed": 0.0
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 82,
+     "mean_p": 0.9999990000000001,
+     "observed": 1.0
+    }
+   ],
+   "method": "truth"
+  },
+  "best35": {
+   "n": 302,
+   "base_rate": 0.271523178807947,
+   "brier": 0.0972164205305033,
+   "log_loss": 0.565193020487359,
+   "ece": 0.11713505960264897,
+   "auc": 0.9416019955654102,
+   "top20pct_hit_rate": 0.8833333333333333,
+   "n_drilled": 55,
+   "payoff": 26.00000000000001,
+   "oracle_payoff": 49.2,
+   "regret": 23.199999999999992,
+   "regret_per_candidate": 0.0768211920529801,
+   "reliability": [
+    {
+     "bin": "0.0-0.1",
+     "n": 193,
+     "mean_p": 0.000648658031088083,
+     "observed": 0.025906735751295335
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 15,
+     "mean_p": 0.16666666666666666,
+     "observed": 0.13333333333333333
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 8,
+     "mean_p": 0.25,
+     "observed": 0.125
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 31,
+     "mean_p": 0.3629032258064516,
+     "observed": 0.8387096774193549
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 9,
+     "mean_p": 0.4375,
+     "observed": 0.8888888888888888
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 7,
+     "mean_p": 0.5357142857142857,
+     "observed": 1.0
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 8,
+     "mean_p": 0.671875,
+     "observed": 0.875
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 4,
+     "mean_p": 0.75,
+     "observed": 1.0
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 4,
+     "mean_p": 0.859375,
+     "observed": 0.75
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 23,
+     "mean_p": 0.9945643043478257,
+     "observed": 0.8260869565217391
+    }
+   ],
+   "method": "realizations (n=16), full success rule incl. connectivity",
+   "joint": {
+    "what": "connected reservoir samples per trace (bodies with footprint >= A) in each test block",
+    "blocks": [
+     "B01",
+     "B02",
+     "B21",
+     "B31"
+    ],
+    "truth": [
+     0.366,
+     0.0,
+     18.191,
+     21.703
+    ],
+    "mean": [
+     4.313,
+     3.595,
+     16.048,
+     19.349
+    ],
+    "p10": [
+     0.059,
+     0.003,
+     13.885,
+     14.432
+    ],
+    "p90": [
+     8.101,
+     7.497,
+     18.886,
+     27.03
+    ],
+    "crps": [
+     2.2364,
+     1.7445,
+     1.4811,
+     2.3744
+    ],
+    "mean_crps": 1.9590927749061113,
+    "coverage_80": 0.75
+   },
+   "chosen": "rk35"
+  }
+ },
+ "thesis_test": {
+  "rk35": {
+   "log_distance_to_nearest_well": {
+    "coef": 0.0036705197041207146,
+    "ci95": [
+     -0.020702684881982923,
+     0.07285078490900991
+    ],
+    "excludes_zero": false
+   },
+   "lineament_between_candidate_and_nearest_well": {
+    "coef": -0.01975446674929424,
+    "ci95": [
+     -0.06090771841977088,
+     0.010097695641431481
+    ],
+    "excludes_zero": false
+   },
+   "intercept": 0.09721647350993377,
+   "n_candidates": 302,
+   "n_groups": 4,
+   "note": "coefficients on standardized covariates; units = change in squared error per 1 SD"
+  },
+  "nearest": {
+   "log_distance_to_nearest_well": {
+    "coef": 0.002154818207982435,
+    "ci95": [
+     -0.011947533439157946,
+     0.07219218130882984
+    ],
+    "excludes_zero": false
+   },
+   "lineament_between_candidate_and_nearest_well": {
+    "coef": -0.041638024040068874,
+    "ci95": [
+     -0.08987882417255803,
+     0.0020139343419140884
+    ],
+    "excludes_zero": false
+   },
+   "intercept": 0.1714923875315379,
+   "n_candidates": 302,
+   "n_groups": 4,
+   "note": "coefficients on standardized covariates; units = change in squared error per 1 SD"
+  },
+  "rk35 minus nearest": {
+   "log_distance_to_nearest_well": {
+    "coef": 0.0015157014961382756,
+    "ci95": [
+     -0.03016889078033627,
+     0.03999319773186295
+    ],
+    "excludes_zero": false
+   },
+   "lineament_between_candidate_and_nearest_well": {
+    "coef": 0.021883557290774607,
+    "ci95": [
+     -0.0001882527908509527,
+     0.039764426889075076
+    ],
+    "excludes_zero": false
+   },
+   "intercept": -0.0742759140216041,
+   "n_candidates": 302,
+   "n_groups": 4,
+   "note": "coefficients on standardized covariates; units = change in squared error per 1 SD"
+  }
+ }
+}
