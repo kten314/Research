@@ -1,0 +1,61 @@
+[audit] parihaka_labels_train.npz: using array 'labels'
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/site-packages/numpy/lib/_npyio_impl.py", line 572, in save
+    format.write_array(fid, arr, allow_pickle=allow_pickle)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/numpy/lib/_format_impl.py", line 772, in write_array
+    array.tofile(fp)
+    ~~~~~~~~~~~~^^^^
+OSError: [Errno 28] No space left on device
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/claude/research/subsurface-uncertainty/experiments/ccs36.py", line 152, in <module>
+    {"decode": decode, "fit": fit, "all": all_runs, "gate": gate}[sys.argv[1]](*sys.argv[2:])
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/claude/research/subsurface-uncertainty/experiments/ccs36.py", line 116, in all_runs
+    fit(s, wellset, tag, f)
+    ~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/research/subsurface-uncertainty/experiments/ccs36.py", line 99, in fit
+    R.realize(Rn, rd, fields, zc)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/research/subsurface-uncertainty/experiments/riv35.py", line 220, in realize
+    np.save(out / f"real_{k:03d}.npy", real.astype(np.uint8)); mean_res += real
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/numpy/lib/_npyio_impl.py", line 570, in save
+    with file_ctx as fid:
+         ^^^^^^^^
+OSError: [Errno 28] No space left on device
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n5 f0: Brier 0.116 AUC 0.895 rho 0.00 (n_oof 5) range 1600 54.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n5 f1: Brier 0.697 AUC 0.657 rho 0.00 (n_oof 5) range 6400 65.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n5 f2: Brier 0.150 AUC 0.882 rho 0.07 (n_oof 5) range 3200 54.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n5 f3: Brier 0.272 AUC 0.495 rho 0.00 (n_oof 5) range 6400 54.9s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n15 f0: Brier 0.115 AUC 0.962 rho 0.00 (n_oof 15) range 3200 56.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n15 f1: Brier 0.142 AUC 0.931 rho 0.49 (n_oof 15) range 6400 55.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n15 f2: Brier 0.106 AUC 0.907 rho 0.38 (n_oof 15) range 6400 55.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n15 f3: Brier 0.151 AUC 0.877 rho 0.23 (n_oof 15) range 3200 54.6s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n40 f0: Brier 0.016 AUC 0.988 rho 0.13 (n_oof 40) range 6400 57.3s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n40 f1: Brier 0.094 AUC 0.981 rho 0.76 (n_oof 40) range 1600 57.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n40 f2: Brier 0.099 AUC 0.940 rho 0.32 (n_oof 40) range 6400 57.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n40 f3: Brier 0.113 AUC 0.907 rho 0.85 (n_oof 40) range 6400 58.6s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n300 f0: Brier 0.034 AUC 0.988 rho 0.73 (n_oof 300) range 6400 72.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n300 f1: Brier 0.030 AUC 0.995 rho 0.79 (n_oof 300) range 6400 70.3s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n300 f2: Brier 0.091 AUC 0.965 rho 0.68 (n_oof 300) range 6400 70.6s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka campaign n300 f3: Brier 0.093 AUC 0.948 rho 0.89 (n_oof 300) range 6400 69.9s

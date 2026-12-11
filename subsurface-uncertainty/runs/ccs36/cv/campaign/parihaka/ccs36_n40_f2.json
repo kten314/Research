@@ -1,0 +1,13 @@
+{
+ "rho": 0.3246626159090171,
+ "n_oof": 40,
+ "range": 6400,
+ "cv_mse": 120.83000313869775,
+ "depth": {
+  "drift": "ssl_pc2+ssl_pc6",
+  "range": 400
+ },
+ "cv_brier_success": 0.4644131495253071,
+ "runtime_s": 57.8,
+ "secondary": "probit(B2' P), lattice -> bilinear, standardized over grid"
+}

@@ -1,0 +1,16 @@
+CCS36 f3 campaign n5 f0: Brier 0.231 AUC 0.500 rho 0.00 (n_oof 5) range 25 48.5s
+CCS36 f3 campaign n5 f1: Brier 0.311 AUC 0.821 rho 0.00 (n_oof 5) range 3200 76.1s
+CCS36 f3 campaign n5 f2: Brier 0.477 AUC 0.914 rho 0.00 (n_oof 5) range 3200 76.1s
+CCS36 f3 campaign n5 f3: Brier 0.201 AUC 0.773 rho 0.00 (n_oof 5) range 1600 58.9s
+CCS36 f3 campaign n15 f0: Brier 0.186 AUC 0.612 rho 0.00 (n_oof 15) range 400 56.9s
+CCS36 f3 campaign n15 f1: Brier 0.194 AUC 0.847 rho 0.23 (n_oof 15) range 3200 60.8s
+CCS36 f3 campaign n15 f2: Brier 0.314 AUC 0.883 rho 0.00 (n_oof 15) range 400 70.7s
+CCS36 f3 campaign n15 f3: Brier 0.156 AUC 0.966 rho 0.85 (n_oof 15) range 6400 58.0s
+CCS36 f3 campaign n40 f0: Brier 0.159 AUC 0.901 rho 0.84 (n_oof 40) range 3200 63.3s
+CCS36 f3 campaign n40 f1: Brier 0.378 AUC 0.824 rho 0.87 (n_oof 40) range 3200 67.3s
+CCS36 f3 campaign n40 f2: Brier 0.037 AUC 0.972 rho 0.79 (n_oof 40) range 6400 60.8s
+CCS36 f3 campaign n40 f3: Brier 0.206 AUC 0.893 rho 0.36 (n_oof 40) range 6400 56.8s
+CCS36 f3 campaign n300 f0: Brier 0.121 AUC 0.908 rho 0.91 (n_oof 300) range 6400 77.6s
+CCS36 f3 campaign n300 f1: Brier 0.203 AUC 0.872 rho 0.83 (n_oof 300) range 6400 78.0s
+CCS36 f3 campaign n300 f2: Brier 0.030 AUC 0.963 rho 0.76 (n_oof 300) range 3200 75.4s
+CCS36 f3 campaign n300 f3: Brier 0.133 AUC 0.959 rho 0.82 (n_oof 300) range 1600 74.0s

@@ -1,0 +1,45 @@
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n5 f0: Brier 0.032 AUC 0.990 rho 0.25 (n_oof 5) range 3200 56.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n5 f1: Brier 0.079 AUC 0.898 rho 0.48 (n_oof 5) range 3200 55.1s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n5 f2: Brier 0.152 AUC 0.795 rho 0.33 (n_oof 5) range 25 55.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n5 f3: Brier 0.269 AUC 0.528 rho 0.75 (n_oof 5) range 6400 52.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n15 f0: Brier 0.034 AUC 0.988 rho 0.31 (n_oof 15) range 3200 54.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n15 f1: Brier 0.045 AUC 0.966 rho 0.86 (n_oof 15) range 3200 55.0s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n15 f2: Brier 0.088 AUC 0.942 rho 0.62 (n_oof 15) range 6400 57.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n15 f3: Brier 0.190 AUC 0.728 rho 0.58 (n_oof 15) range 6400 55.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n40 f0: Brier 0.021 AUC 0.985 rho 0.50 (n_oof 40) range 3200 56.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n40 f1: Brier 0.044 AUC 0.984 rho 0.73 (n_oof 40) range 6400 55.3s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n40 f2: Brier 0.091 AUC 0.938 rho 0.58 (n_oof 40) range 3200 58.1s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n40 f3: Brier 0.100 AUC 0.917 rho 0.80 (n_oof 40) range 3200 55.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n300 f0: Brier 0.020 AUC 0.987 rho 0.73 (n_oof 300) range 3200 68.6s
+[audit] parihaka_labels_train.npz: using array 'labels'
+Traceback (most recent call last):
+  File "/home/claude/research/subsurface-uncertainty/scoring.py", line 340, in <module>
+    main()
+    ~~~~^^
+  File "/home/claude/research/subsurface-uncertainty/scoring.py", line 287, in main
+    w.writerow([ci[n], cx[n], int(y[n]), groups[n]] + [round(float(covars[c][n]), 4) for c in covars] +
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               ([round(float(p_model[n]), 4)] if p_model is not None else []) + [round(float(refs[r][n]), 4) for r in refs])
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 28] No space left on device
+
+scoring failed ccs36 n300 f1
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n300 f1: Brier 0.034 AUC 0.994 rho 0.88 (n_oof 300) range 6400 73.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n300 f2: Brier 0.082 AUC 0.953 rho 0.85 (n_oof 300) range 6400 69.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS36 parihaka random n300 f3: Brier 0.088 AUC 0.935 rho 0.79 (n_oof 300) range 3200 68.4s

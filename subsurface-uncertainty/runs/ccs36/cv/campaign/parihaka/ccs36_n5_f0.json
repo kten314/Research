@@ -1,0 +1,13 @@
+{
+ "rho": 0.0,
+ "n_oof": 5,
+ "range": 1600,
+ "cv_mse": 800.4694306758189,
+ "depth": {
+  "drift": "envelope_peak_t",
+  "range": 1600
+ },
+ "cv_brier_success": 0.9902413167406265,
+ "runtime_s": 54.8,
+ "secondary": "probit(B2' P), lattice -> bilinear, standardized over grid"
+}

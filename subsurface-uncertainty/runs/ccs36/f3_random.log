@@ -1,0 +1,18 @@
+CCS36 f3 random n5 f0: Brier 0.181 AUC 0.553 rho 0.00 (n_oof 5) range 200 57.4s
+CCS36 f3 random n5 f1: Brier 0.237 AUC 0.807 rho 0.42 (n_oof 5) range 25 66.1s
+CCS36 f3 random n5 f2: Brier 0.168 AUC 0.960 rho 0.00 (n_oof 5) range 6400 59.8s
+CCS36 f3 random n5 f3: Brier 0.222 AUC 0.908 rho 0.00 (n_oof 5) range 1600 60.5s
+CCS36 f3 random n15 f0: Brier 0.186 AUC 0.865 rho 0.80 (n_oof 15) range 3200 63.8s
+CCS36 f3 random n15 f1: Brier 0.139 AUC 0.910 rho 0.95 (n_oof 15) range 6400 63.7s
+CCS36 f3 random n15 f2: Brier 0.108 AUC 0.966 rho 0.58 (n_oof 15) range 3200 65.5s
+CCS36 f3 random n15 f3: Brier 0.201 AUC 0.944 rho 0.47 (n_oof 15) range 800 60.5s
+CCS36 f3 random n40 f0: Brier 0.249 AUC 0.831 rho 0.84 (n_oof 40) range 6400 63.7s
+CCS36 f3 random n40 f1: Brier 0.287 AUC 0.839 rho 0.83 (n_oof 40) range 6400 63.2s
+CCS36 f3 random n40 f2: Brier 0.035 AUC 0.975 rho 0.77 (n_oof 40) range 3200 59.2s
+CCS36 f3 random n40 f3: Brier 0.279 AUC 0.810 rho 0.33 (n_oof 40) range 3200 61.2s
+
+scoring failed ccs36 n300 f0
+CCS36 f3 random n300 f0: Brier 0.196 AUC 0.846 rho 0.87 (n_oof 300) range 6400 74.6s
+CCS36 f3 random n300 f1: Brier 0.193 AUC 0.885 rho 0.85 (n_oof 300) range 6400 73.6s
+CCS36 f3 random n300 f2: Brier 0.027 AUC 0.954 rho 0.80 (n_oof 300) range 3200 71.2s
+CCS36 f3 random n300 f3: Brier 0.043 AUC 0.991 rho 0.73 (n_oof 300) range 3200 70.9s
