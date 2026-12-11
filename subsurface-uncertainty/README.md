@@ -14,6 +14,7 @@ table says what is current and what is retired. Write-ups of the results are in 
 | **Second dataset, F3** (#14) | `experiments/f3_prepare.py`, `experiments/f3_min.toml`, `experiments/f3_wells_content_md5.txt` |
 | **B2′, the current model** (#23; frozen for the blind test) | `pfn23.py` (imports `pfn20.py` (B1, #20) and `pfn21.py` (#21)), `prior4.py`, `prior5.py`; inputs `experiments/eval20_inputs.py`, `eval21_inputs.py`; transfer/scoring `experiments/decode20.py`, `unet_score_local.py`. Weights `run23/pfn.pt` (sha256 6c7c34eabacf) live on Kaggle, not in git |
 | **Seismic-aware geostatistics rivals** (#35; frozen for the blind test) | `experiments/riv35.py` (trend kriging, collocated cokriging/cosimulation, attribute ML, CV-chosen best) |
+| **Step E: B2′ as the cosimulation secondary** (#36; registered, not yet run) | `experiments/cos36.py` (`cckb36` = `cck35` with secondary logit P_B2′; `inputs` → `b2` on Kaggle → `all` → `gate`) |
 | **Realistic well placement** (#34) | `experiments/camp34.py` |
 | **Label-free seismic features** (#18, #32) | `ssl_encoder.py`, `sim3.py`, `sim3_features.py` (encoder weights in `runs/ssl18/`), `experiments/ssl32.py` |
 | **Gates and diagnostics** | `experiments/gates.py`, `diag22.py`, `diag24_*.py`, `ssl_diag18.py`, `coverage19.py`, `scaling_*.py` |
