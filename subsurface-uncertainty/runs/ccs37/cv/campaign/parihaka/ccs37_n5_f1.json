@@ -1,0 +1,13 @@
+{
+ "rho": 0.0,
+ "n_oof": 5,
+ "range": 6400,
+ "s": 1.0,
+ "n_cv_z": 1,
+ "q80_abs_z": 6.924955720114706,
+ "depth": {
+  "drift": "ssl_pc5+ssl_pc8",
+  "range": 1600
+ },
+ "runtime_s": 71.9
+}

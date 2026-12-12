@@ -1,0 +1,13 @@
+{
+ "rho": 0.0,
+ "n_oof": 5,
+ "range": 6400,
+ "s": 1.0,
+ "n_cv_z": 4,
+ "q80_abs_z": 4.616492496047053,
+ "depth": {
+  "drift": "bright_center_t",
+  "range": 25
+ },
+ "runtime_s": 67.2
+}

@@ -1,0 +1,32 @@
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n5 f0: Brier 0.116 AUC 0.895 rho 0.00 range 1600 s 1.00 (n_z 2) 60.1s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n5 f1: Brier 0.697 AUC 0.657 rho 0.00 range 6400 s 1.00 (n_z 1) 71.9s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n5 f2: Brier 0.137 AUC 0.882 rho 0.07 range 3200 s 4.00 (n_z 5) 59.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n5 f3: Brier 0.260 AUC 0.381 rho 0.00 range 6400 s 2.08 (n_z 5) 59.3s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n15 f0: Brier 0.135 AUC 0.843 rho 0.00 range 3200 s 4.00 (n_z 15) 61.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n15 f1: Brier 0.134 AUC 0.886 rho 0.49 range 6400 s 4.00 (n_z 15) 58.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n15 f2: Brier 0.123 AUC 0.871 rho 0.38 range 6400 s 2.90 (n_z 15) 59.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n15 f3: Brier 0.169 AUC 0.742 rho 0.23 range 3200 s 4.00 (n_z 15) 61.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n40 f0: Brier 0.034 AUC 0.988 rho 0.13 range 6400 s 2.37 (n_z 40) 62.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n40 f1: Brier 0.097 AUC 0.971 rho 0.76 range 1600 s 1.24 (n_z 40) 62.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n40 f2: Brier 0.106 AUC 0.904 rho 0.32 range 6400 s 2.94 (n_z 40) 60.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n40 f3: Brier 0.111 AUC 0.919 rho 0.85 range 6400 s 1.79 (n_z 40) 64.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n300 f0: Brier 0.044 AUC 0.983 rho 0.73 range 6400 s 1.85 (n_z 300) 74.3s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n300 f1: Brier 0.048 AUC 0.990 rho 0.79 range 6400 s 1.86 (n_z 300) 77.3s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n300 f2: Brier 0.091 AUC 0.957 rho 0.68 range 6400 s 1.91 (n_z 300) 76.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS37 parihaka campaign n300 f3: Brier 0.093 AUC 0.945 rho 0.89 range 6400 s 1.43 (n_z 300) 73.2s
