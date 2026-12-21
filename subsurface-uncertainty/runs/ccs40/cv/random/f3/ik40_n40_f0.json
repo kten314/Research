@@ -1,0 +1,18 @@
+{
+ "arm": "ik40",
+ "rho": 0.0,
+ "n_oof": 40,
+ "range": 3200,
+ "well_zero_frac": 0.6,
+ "real_zero_frac": 0.6887070614828044,
+ "declustered_zero_frac": 0.6763157894736842,
+ "decluster_cell": 204.7463729961942,
+ "w_max_over_mean": 2.4561403508771926,
+ "mean_plain": 24.9,
+ "mean_declustered": 18.21805903648009,
+ "depth": {
+  "drift": "ssl_pc8+bright_center_t",
+  "range": 6400
+ },
+ "runtime_s": 42.7
+}

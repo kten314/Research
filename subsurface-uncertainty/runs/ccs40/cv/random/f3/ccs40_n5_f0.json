@@ -1,0 +1,17 @@
+{
+ "arm": "ccs40",
+ "rho": 0.0,
+ "n_oof": 5,
+ "range": 100,
+ "well_zero_frac": 0.8,
+ "real_zero_frac": 0.8058714342171113,
+ "declustered_zero_frac": 0.8,
+ "decluster_cell": null,
+ "w_max_over_mean": 1.0,
+ "mean_plain": 7.0,
+ "mean_declustered": 7.0,
+ "depth": {
+  "drift": null
+ },
+ "runtime_s": 36.6
+}

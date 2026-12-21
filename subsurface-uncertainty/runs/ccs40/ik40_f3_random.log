@@ -1,0 +1,16 @@
+CCS40 ik40 f3 random n5 f0: Brier 0.173 AUC 0.687 rho 0.00 range 100 zero wells 0.80 real 0.81 cell None mean 7.0->7.0 41.4s
+CCS40 ik40 f3 random n5 f1: Brier 0.196 AUC 0.569 rho 0.00 range 25 zero wells 0.60 real 0.60 cell None mean 22.6->22.6 43.6s
+CCS40 ik40 f3 random n5 f2: Brier 0.143 AUC 0.802 rho 0.00 range 400 zero wells 0.20 real 0.17 cell None mean 15.6->15.6 43.4s
+CCS40 ik40 f3 random n5 f3: Brier 0.223 AUC 0.486 rho 0.00 range 400 zero wells 0.80 real 0.78 cell None mean 12.2->12.2 44.3s
+CCS40 ik40 f3 random n15 f0: Brier 0.104 AUC 0.871 rho 0.00 range 1600 zero wells 0.60 real 0.66 cell 450.5 mean 21.3->19.6 45.3s
+CCS40 ik40 f3 random n15 f1: Brier 0.117 AUC 0.903 rho 0.00 range 3200 zero wells 0.40 real 0.56 cell 346.366012010881 mean 30.1->21.0 44.0s
+CCS40 ik40 f3 random n15 f2: Brier 0.046 AUC 0.969 rho 0.00 range 1600 zero wells 0.47 real 0.58 cell 204.7463729961942 mean 36.5->26.8 45.7s
+CCS40 ik40 f3 random n15 f3: Brier 0.113 AUC 0.935 rho 0.00 range 400 zero wells 0.60 real 0.58 cell None mean 13.0->13.0 42.5s
+CCS40 ik40 f3 random n40 f0: Brier 0.148 AUC 0.799 rho 0.00 range 3200 zero wells 0.60 real 0.69 cell 204.7463729961942 mean 24.9->18.2 42.7s
+CCS40 ik40 f3 random n40 f1: Brier 0.170 AUC 0.859 rho 0.00 range 3200 zero wells 0.47 real 0.53 cell 93.054555505209 mean 28.4->19.8 44.7s
+CCS40 ik40 f3 random n40 f2: Brier 0.043 AUC 0.946 rho 0.00 range 1600 zero wells 0.68 real 0.69 cell 55.007079418248594 mean 12.8->12.2 41.3s
+CCS40 ik40 f3 random n40 f3: Brier 0.168 AUC 0.881 rho 0.00 range 3200 zero wells 0.65 real 0.54 cell None mean 8.6->8.6 42.1s
+CCS40 ik40 f3 random n300 f0: Brier 0.101 AUC 0.861 rho 0.00 range 3200 zero wells 0.61 real 0.71 cell 157.41883393647964 mean 22.1->16.8 51.4s
+CCS40 ik40 f3 random n300 f1: Brier 0.108 AUC 0.902 rho 0.00 range 1600 zero wells 0.58 real 0.64 cell 32.516181176709075 mean 16.5->16.3 54.0s
+CCS40 ik40 f3 random n300 f2: Brier 0.035 AUC 0.978 rho 0.00 range 1600 zero wells 0.60 real 0.67 cell None mean 13.2->13.2 51.7s
+CCS40 ik40 f3 random n300 f3: Brier 0.036 AUC 0.992 rho 0.00 range 1600 zero wells 0.63 real 0.63 cell 55.007079418248594 mean 12.0->11.4 53.5s

@@ -1,0 +1,32 @@
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n5 f0: Brier 0.070 AUC 0.932 rho 0.00 range 800 zero wells 0.00 real 0.00 cell 32.100144383707594 mean 26.8->23.8 42.0s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n5 f1: Brier 0.459 AUC 0.473 rho 0.00 range 25 zero wells 0.00 real 0.00 cell 143.84966299119412 mean 36.4->29.9 44.6s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n5 f2: Brier 0.214 AUC 0.437 rho 0.00 range 25 zero wells 0.40 real 0.50 cell 184.70379806260033 mean 8.8->6.0 36.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n5 f3: Brier 0.271 AUC 0.481 rho 0.00 range 6400 zero wells 0.40 real 0.46 cell 391.0 mean 8.0->6.9 37.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n15 f0: Brier 0.193 AUC 0.433 rho 0.00 range 50 zero wells 0.20 real 0.56 cell 184.70379806260033 mean 18.1->9.2 40.0s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n15 f1: Brier 0.165 AUC 0.786 rho 0.00 range 3200 zero wells 0.27 real 0.40 cell 112.03194390007553 mean 16.1->7.8 43.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n15 f2: Brier 0.161 AUC 0.804 rho 0.00 range 3200 zero wells 0.27 real 0.46 cell 304.5157642643282 mean 13.9->8.5 42.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n15 f3: Brier 0.193 AUC 0.765 rho 0.00 range 1600 zero wells 0.33 real 0.59 cell 143.84966299119412 mean 16.7->7.1 39.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n40 f0: Brier 0.020 AUC 0.985 rho 0.00 range 3200 zero wells 0.23 real 0.59 cell 304.5157642643282 mean 18.6->10.9 41.1s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n40 f1: Brier 0.044 AUC 0.992 rho 0.00 range 6400 zero wells 0.20 real 0.54 cell 391.0 mean 23.1->12.1 40.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n40 f2: Brier 0.095 AUC 0.927 rho 0.00 range 6400 zero wells 0.33 real 0.52 cell 87.25190030370807 mean 13.9->8.8 40.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n40 f3: Brier 0.120 AUC 0.891 rho 0.00 range 3200 zero wells 0.35 real 0.62 cell 391.0 mean 19.9->11.8 44.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n300 f0: Brier 0.030 AUC 0.985 rho 0.00 range 6400 zero wells 0.26 real 0.57 cell 87.25190030370807 mean 18.6->11.8 48.1s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n300 f1: Brier 0.040 AUC 0.992 rho 0.00 range 6400 zero wells 0.29 real 0.53 cell 67.9528877352906 mean 17.6->11.1 48.9s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n300 f2: Brier 0.074 AUC 0.968 rho 0.00 range 6400 zero wells 0.27 real 0.58 cell 184.70379806260033 mean 19.1->10.2 47.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS40 ik40 parihaka campaign n300 f3: Brier 0.099 AUC 0.947 rho 0.00 range 6400 zero wells 0.36 real 0.54 cell 67.9528877352906 mean 17.2->11.1 53.6s

@@ -1,0 +1,18 @@
+{
+ "arm": "ccs40",
+ "rho": 0.23733728612606686,
+ "n_oof": 15,
+ "range": 3200,
+ "well_zero_frac": 0.26666666666666666,
+ "real_zero_frac": 0.461696432441805,
+ "declustered_zero_frac": 0.4970760233918129,
+ "decluster_cell": 304.5157642643282,
+ "w_max_over_mean": 2.763157894736842,
+ "mean_plain": 13.866666666666667,
+ "mean_declustered": 8.466896407685882,
+ "depth": {
+  "drift": "ssl_pc7+bright_center_t",
+  "range": 100
+ },
+ "runtime_s": 44.8
+}
