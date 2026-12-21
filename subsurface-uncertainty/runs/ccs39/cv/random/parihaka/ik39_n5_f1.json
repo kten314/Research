@@ -1,0 +1,17 @@
+{
+ "arm": "ik39",
+ "rho": 0.0,
+ "n_oof": 5,
+ "range": 800,
+ "well_zero_frac": 0.2,
+ "real_zero_frac": 0.14586999869955353,
+ "decluster_cell": 391.0,
+ "w_max_over_mean": 1.5384615384615383,
+ "mean_plain": 12.8,
+ "mean_declustered": 11.897435897435896,
+ "depth": {
+  "drift": "ssl_pc2",
+  "range": 25
+ },
+ "runtime_s": 43.6
+}

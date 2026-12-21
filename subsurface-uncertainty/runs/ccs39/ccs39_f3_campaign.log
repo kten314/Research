@@ -1,0 +1,16 @@
+CCS39 ccs39 f3 campaign n5 f0: Brier 0.231 AUC 0.500 rho 0.00 range 25 zero wells 1.00 real 1.00 cell None mean 0.0->0.0 34.3s
+CCS39 ccs39 f3 campaign n5 f1: Brier 0.280 AUC 0.708 rho 0.00 range 400 zero wells 0.40 real 0.29 cell 157.41883393647964 mean 49.4->31.6 55.4s
+CCS39 ccs39 f3 campaign n5 f2: Brier 0.251 AUC 0.630 rho 0.00 range 100 zero wells 0.00 real 0.00 cell 157.41883393647964 mean 53.6->38.8 54.1s
+CCS39 ccs39 f3 campaign n5 f3: Brier 0.252 AUC 0.460 rho 0.00 range 400 zero wells 0.80 real 0.34 cell None mean 10.4->10.4 44.6s
+CCS39 ccs39 f3 campaign n15 f0: Brier 0.185 AUC 0.550 rho 0.08 range 100 zero wells 0.53 real 0.40 cell 157.41883393647964 mean 14.3->6.8 41.2s
+CCS39 ccs39 f3 campaign n15 f1: Brier 0.139 AUC 0.859 rho 0.44 range 3200 zero wells 0.27 real 0.21 cell 346.366012010881 mean 43.2->20.2 43.8s
+CCS39 ccs39 f3 campaign n15 f2: Brier 0.209 AUC 0.562 rho 0.00 range 25 zero wells 0.27 real 0.25 cell 157.41883393647964 mean 50.2->26.3 50.4s
+CCS39 ccs39 f3 campaign n15 f3: Brier 0.093 AUC 0.960 rho 0.83 range 6400 zero wells 0.33 real 0.18 cell 204.7463729961942 mean 18.5->12.5 45.2s
+CCS39 ccs39 f3 campaign n40 f0: Brier 0.146 AUC 0.858 rho 0.91 range 1600 zero wells 0.30 real 0.34 cell 266.3028063847318 mean 37.2->18.1 42.2s
+CCS39 ccs39 f3 campaign n40 f1: Brier 0.182 AUC 0.882 rho 0.86 range 25 zero wells 0.23 real 0.28 cell 204.7463729961942 mean 45.8->24.6 48.3s
+CCS39 ccs39 f3 campaign n40 f2: Brier 0.040 AUC 0.981 rho 0.77 range 800 zero wells 0.33 real 0.29 cell 157.41883393647964 mean 30.1->19.4 45.4s
+CCS39 ccs39 f3 campaign n40 f3: Brier 0.137 AUC 0.912 rho 0.40 range 6400 zero wells 0.38 real 0.14 cell 93.054555505209 mean 17.7->10.4 43.0s
+CCS39 ccs39 f3 campaign n300 f0: Brier 0.080 AUC 0.865 rho 0.91 range 6400 zero wells 0.38 real 0.30 cell 121.03115144502023 mean 40.2->18.1 53.6s
+CCS39 ccs39 f3 campaign n300 f1: Brier 0.102 AUC 0.884 rho 0.86 range 3200 zero wells 0.30 real 0.28 cell 157.41883393647964 mean 36.9->18.5 58.6s
+CCS39 ccs39 f3 campaign n300 f2: Brier 0.031 AUC 0.966 rho 0.76 range 1600 zero wells 0.34 real 0.33 cell 121.03115144502023 mean 27.6->17.7 54.5s
+CCS39 ccs39 f3 campaign n300 f3: Brier 0.045 AUC 0.977 rho 0.83 range 3200 zero wells 0.37 real 0.26 cell 71.54480641461582 mean 24.7->13.1 51.7s

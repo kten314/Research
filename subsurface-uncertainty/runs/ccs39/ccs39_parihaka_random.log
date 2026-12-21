@@ -1,0 +1,32 @@
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n5 f0: Brier 0.047 AUC 0.990 rho 0.31 range 1600 zero wells 0.60 real 0.27 cell None mean 11.2->11.2 40.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n5 f1: Brier 0.110 AUC 0.868 rho 0.39 range 800 zero wells 0.20 real 0.15 cell 391.0 mean 12.8->11.9 45.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n5 f2: Brier 0.200 AUC 0.683 rho 0.20 range 25 zero wells 0.40 real 0.25 cell 391.0 mean 13.2->11.2 41.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n5 f3: Brier 0.265 AUC 0.573 rho 0.73 range 6400 zero wells 0.40 real 0.08 cell None mean 7.2->7.2 43.9s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n15 f0: Brier 0.027 AUC 0.987 rho 0.27 range 3200 zero wells 0.53 real 0.17 cell None mean 7.0->7.0 42.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n15 f1: Brier 0.088 AUC 0.954 rho 0.88 range 6400 zero wells 0.67 real 0.22 cell None mean 6.7->6.7 41.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n15 f2: Brier 0.095 AUC 0.941 rho 0.56 range 3200 zero wells 0.33 real 0.17 cell 304.5157642643282 mean 14.1->9.8 38.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n15 f3: Brier 0.187 AUC 0.765 rho 0.73 range 3200 zero wells 0.47 real 0.18 cell 112.03194390007553 mean 10.2->9.8 43.3s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n40 f0: Brier 0.023 AUC 0.987 rho 0.57 range 3200 zero wells 0.35 real 0.23 cell 304.5157642643282 mean 15.0->11.1 43.0s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n40 f1: Brier 0.059 AUC 0.977 rho 0.67 range 6400 zero wells 0.42 real 0.21 cell 391.0 mean 13.4->10.8 45.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n40 f2: Brier 0.078 AUC 0.933 rho 0.62 range 6400 zero wells 0.55 real 0.22 cell None mean 9.2->9.2 41.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n40 f3: Brier 0.106 AUC 0.929 rho 0.80 range 6400 zero wells 0.65 real 0.24 cell 41.21677077819495 mean 8.8->8.6 46.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n300 f0: Brier 0.026 AUC 0.986 rho 0.71 range 3200 zero wells 0.46 real 0.27 cell 391.0 mean 10.3->9.3 55.6s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n300 f1: Brier 0.032 AUC 0.993 rho 0.89 range 3200 zero wells 0.49 real 0.23 cell 391.0 mean 10.2->9.5 51.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n300 f2: Brier 0.076 AUC 0.952 rho 0.83 range 6400 zero wells 0.52 real 0.25 cell 304.5157642643282 mean 10.3->9.2 49.0s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS39 ccs39 parihaka random n300 f3: Brier 0.086 AUC 0.943 rho 0.80 range 6400 zero wells 0.57 real 0.23 cell None mean 9.0->9.0 44.4s

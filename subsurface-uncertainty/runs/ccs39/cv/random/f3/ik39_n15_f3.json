@@ -1,0 +1,17 @@
+{
+ "arm": "ik39",
+ "rho": 0.0,
+ "n_oof": 15,
+ "range": 400,
+ "well_zero_frac": 0.6,
+ "real_zero_frac": 0.25633932347308686,
+ "decluster_cell": null,
+ "w_max_over_mean": 1.0,
+ "mean_plain": 13.0,
+ "mean_declustered": 13.0,
+ "depth": {
+  "drift": "rms",
+  "range": 6400
+ },
+ "runtime_s": 44.5
+}

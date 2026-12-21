@@ -1,0 +1,17 @@
+{
+ "arm": "ccs39",
+ "rho": 0.0,
+ "n_oof": 5,
+ "range": 100,
+ "well_zero_frac": 0.0,
+ "real_zero_frac": 0.0,
+ "decluster_cell": 157.41883393647964,
+ "w_max_over_mean": 1.5909090909090906,
+ "mean_plain": 53.6,
+ "mean_declustered": 38.78787878787878,
+ "depth": {
+  "drift": "bright_samples+bright_center_t",
+  "range": 1600
+ },
+ "runtime_s": 54.1
+}

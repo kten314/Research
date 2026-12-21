@@ -1,0 +1,17 @@
+{
+ "arm": "ccs39",
+ "rho": 0.8255998373534278,
+ "n_oof": 15,
+ "range": 6400,
+ "well_zero_frac": 0.3333333333333333,
+ "real_zero_frac": 0.1803759365171994,
+ "decluster_cell": 204.7463729961942,
+ "w_max_over_mean": 2.0,
+ "mean_plain": 18.533333333333335,
+ "mean_declustered": 12.54626984126984,
+ "depth": {
+  "drift": "ssl_pc3",
+  "range": 6400
+ },
+ "runtime_s": 45.2
+}
