@@ -1,0 +1,13 @@
+{
+ "arm": "ik38",
+ "rho": 0.0,
+ "n_oof": 300,
+ "range": 1600,
+ "well_zero_frac": 0.5666666666666667,
+ "real_zero_frac": 0.540730390350687,
+ "depth": {
+  "drift": "ssl_pc6",
+  "range": 6400
+ },
+ "runtime_s": 48.9
+}

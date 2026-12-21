@@ -1,0 +1,13 @@
+{
+ "arm": "ccs38",
+ "rho": 0.6208549696535139,
+ "n_oof": 40,
+ "range": 6400,
+ "well_zero_frac": 0.55,
+ "real_zero_frac": 0.5482709480254888,
+ "depth": {
+  "drift": "ssl_pc2+rms",
+  "range": 1600
+ },
+ "runtime_s": 44.3
+}

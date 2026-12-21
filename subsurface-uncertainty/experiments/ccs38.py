@@ -97,7 +97,8 @@ def all_runs(arm, s, wellset):
 def sides(bench, name):
     lo = hi = n = 0
     for p in Path(bench).glob(f"scores/{name}_n*_f*/scores.json"):
-        j = json.loads(p.read_text())["results"][name]["joint"]
+        rr = json.loads(p.read_text())["results"]; key = name if name in rr else [k for k in rr if "joint" in rr[k] and k not in ("prior", "nearest", "oracle")][0]
+        j = rr[key]["joint"]
         t, a, b = (np.array(j[k]) for k in ("truth", "p10", "p90"))
         lo += int((t < a).sum()); hi += int((t > b).sum()); n += len(t)
     return {"below_p10": lo / max(n, 1), "above_p90": hi / max(n, 1), "n": n}

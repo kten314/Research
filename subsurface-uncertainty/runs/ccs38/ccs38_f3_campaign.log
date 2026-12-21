@@ -1,0 +1,16 @@
+CCS38 ccs38 f3 campaign n5 f0: Brier 0.231 AUC 0.500 rho 0.00 range 25 zero wells 1.00 real 1.00 36.7s
+CCS38 ccs38 f3 campaign n5 f1: Brier 0.258 AUC 0.724 rho 0.00 range 800 zero wells 0.40 real 0.29 59.2s
+CCS38 ccs38 f3 campaign n5 f2: Brier 0.218 AUC 0.958 rho 0.00 range 3200 zero wells 0.00 real 0.00 54.0s
+CCS38 ccs38 f3 campaign n5 f3: Brier 0.220 AUC 0.516 rho 0.00 range 400 zero wells 0.80 real 0.67 43.4s
+CCS38 ccs38 f3 campaign n15 f0: Brier 0.195 AUC 0.566 rho 0.03 range 400 zero wells 0.53 real 0.54 42.8s
+CCS38 ccs38 f3 campaign n15 f1: Brier 0.168 AUC 0.836 rho 0.38 range 400 zero wells 0.27 real 0.34 49.6s
+CCS38 ccs38 f3 campaign n15 f2: Brier 0.237 AUC 0.850 rho 0.00 range 400 zero wells 0.27 real 0.33 53.3s
+CCS38 ccs38 f3 campaign n15 f3: Brier 0.176 AUC 0.915 rho 0.75 range 25 zero wells 0.33 real 0.31 45.9s
+CCS38 ccs38 f3 campaign n40 f0: Brier 0.134 AUC 0.905 rho 0.85 range 3200 zero wells 0.30 real 0.48 46.1s
+CCS38 ccs38 f3 campaign n40 f1: Brier 0.319 AUC 0.863 rho 0.81 range 3200 zero wells 0.23 real 0.40 48.8s
+CCS38 ccs38 f3 campaign n40 f2: Brier 0.035 AUC 0.972 rho 0.79 range 3200 zero wells 0.33 real 0.53 45.9s
+CCS38 ccs38 f3 campaign n40 f3: Brier 0.244 AUC 0.876 rho 0.38 range 6400 zero wells 0.38 real 0.42 45.4s
+CCS38 ccs38 f3 campaign n300 f0: Brier 0.092 AUC 0.871 rho 0.86 range 6400 zero wells 0.38 real 0.67 54.9s
+CCS38 ccs38 f3 campaign n300 f1: Brier 0.175 AUC 0.880 rho 0.84 range 3200 zero wells 0.30 real 0.56 59.6s
+CCS38 ccs38 f3 campaign n300 f2: Brier 0.031 AUC 0.975 rho 0.78 range 800 zero wells 0.34 real 0.57 61.3s
+CCS38 ccs38 f3 campaign n300 f3: Brier 0.116 AUC 0.973 rho 0.81 range 1600 zero wells 0.37 real 0.56 58.1s

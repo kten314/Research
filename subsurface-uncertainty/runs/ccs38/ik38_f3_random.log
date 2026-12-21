@@ -1,0 +1,16 @@
+CCS38 ik38 f3 random n5 f0: Brier 0.167 AUC 0.665 rho 0.00 range 100 zero wells 0.80 real 0.71 42.0s
+CCS38 ik38 f3 random n5 f1: Brier 0.207 AUC 0.568 rho 0.00 range 25 zero wells 0.60 real 0.50 50.5s
+CCS38 ik38 f3 random n5 f2: Brier 0.149 AUC 0.785 rho 0.00 range 400 zero wells 0.20 real 0.08 47.8s
+CCS38 ik38 f3 random n5 f3: Brier 0.227 AUC 0.491 rho 0.00 range 200 zero wells 0.80 real 0.70 43.4s
+CCS38 ik38 f3 random n15 f0: Brier 0.106 AUC 0.869 rho 0.00 range 1600 zero wells 0.60 real 0.61 46.3s
+CCS38 ik38 f3 random n15 f1: Brier 0.127 AUC 0.905 rho 0.00 range 3200 zero wells 0.40 real 0.45 44.9s
+CCS38 ik38 f3 random n15 f2: Brier 0.105 AUC 0.918 rho 0.00 range 800 zero wells 0.47 real 0.47 52.6s
+CCS38 ik38 f3 random n15 f3: Brier 0.117 AUC 0.932 rho 0.00 range 400 zero wells 0.60 real 0.53 43.9s
+CCS38 ik38 f3 random n40 f0: Brier 0.156 AUC 0.790 rho 0.00 range 3200 zero wells 0.60 real 0.65 47.7s
+CCS38 ik38 f3 random n40 f1: Brier 0.177 AUC 0.857 rho 0.00 range 3200 zero wells 0.47 real 0.51 45.0s
+CCS38 ik38 f3 random n40 f2: Brier 0.046 AUC 0.947 rho 0.00 range 1600 zero wells 0.68 real 0.66 45.6s
+CCS38 ik38 f3 random n40 f3: Brier 0.167 AUC 0.878 rho 0.00 range 3200 zero wells 0.65 real 0.51 44.5s
+CCS38 ik38 f3 random n300 f0: Brier 0.104 AUC 0.863 rho 0.00 range 3200 zero wells 0.61 real 0.70 49.9s
+CCS38 ik38 f3 random n300 f1: Brier 0.114 AUC 0.897 rho 0.00 range 1600 zero wells 0.58 real 0.62 55.4s
+CCS38 ik38 f3 random n300 f2: Brier 0.034 AUC 0.977 rho 0.00 range 1600 zero wells 0.60 real 0.66 54.9s
+CCS38 ik38 f3 random n300 f3: Brier 0.040 AUC 0.992 rho 0.00 range 1600 zero wells 0.63 real 0.62 52.0s

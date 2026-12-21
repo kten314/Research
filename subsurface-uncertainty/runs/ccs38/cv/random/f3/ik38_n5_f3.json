@@ -1,0 +1,12 @@
+{
+ "arm": "ik38",
+ "rho": 0.0,
+ "n_oof": 5,
+ "range": 200,
+ "well_zero_frac": 0.8,
+ "real_zero_frac": 0.6981007421962286,
+ "depth": {
+  "drift": null
+ },
+ "runtime_s": 43.4
+}

@@ -1,0 +1,32 @@
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n5 f0: Brier 0.047 AUC 0.990 rho 0.31 range 1600 zero wells 0.60 real 0.52 44.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n5 f1: Brier 0.135 AUC 0.809 rho 0.41 range 25 zero wells 0.20 real 0.10 42.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n5 f2: Brier 0.209 AUC 0.774 rho 0.18 range 100 zero wells 0.40 real 0.31 41.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n5 f3: Brier 0.265 AUC 0.573 rho 0.73 range 6400 zero wells 0.40 real 0.18 42.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n15 f0: Brier 0.027 AUC 0.987 rho 0.27 range 3200 zero wells 0.53 real 0.43 44.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n15 f1: Brier 0.088 AUC 0.947 rho 0.88 range 6400 zero wells 0.67 real 0.60 40.6s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n15 f2: Brier 0.106 AUC 0.931 rho 0.60 range 3200 zero wells 0.33 real 0.40 42.4s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n15 f3: Brier 0.211 AUC 0.704 rho 0.73 range 6400 zero wells 0.47 real 0.45 40.9s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n40 f0: Brier 0.022 AUC 0.986 rho 0.56 range 3200 zero wells 0.35 real 0.51 46.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n40 f1: Brier 0.051 AUC 0.980 rho 0.68 range 6400 zero wells 0.42 real 0.53 44.9s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n40 f2: Brier 0.078 AUC 0.933 rho 0.62 range 6400 zero wells 0.55 real 0.55 44.3s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n40 f3: Brier 0.105 AUC 0.935 rho 0.79 range 6400 zero wells 0.65 real 0.66 44.1s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n300 f0: Brier 0.025 AUC 0.986 rho 0.72 range 3200 zero wells 0.46 real 0.55 51.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n300 f1: Brier 0.031 AUC 0.993 rho 0.89 range 3200 zero wells 0.49 real 0.59 49.5s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n300 f2: Brier 0.077 AUC 0.952 rho 0.84 range 6400 zero wells 0.52 real 0.58 51.3s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ccs38 parihaka random n300 f3: Brier 0.086 AUC 0.943 rho 0.80 range 6400 zero wells 0.57 real 0.58 47.7s

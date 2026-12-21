@@ -1,0 +1,32 @@
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n5 f0: Brier 0.148 AUC 0.766 rho 0.00 range 25 zero wells 0.00 real 0.00 43.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n5 f1: Brier 0.593 AUC 0.499 rho 0.00 range 25 zero wells 0.00 real 0.00 50.9s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n5 f2: Brier 0.188 AUC 0.607 rho 0.00 range 200 zero wells 0.40 real 0.29 39.3s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n5 f3: Brier 0.245 AUC 0.438 rho 0.00 range 50 zero wells 0.40 real 0.30 37.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n15 f0: Brier 0.389 AUC 0.584 rho 0.00 range 100 zero wells 0.20 real 0.19 42.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n15 f1: Brier 0.205 AUC 0.678 rho 0.00 range 400 zero wells 0.27 real 0.33 41.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n15 f2: Brier 0.248 AUC 0.618 rho 0.00 range 200 zero wells 0.27 real 0.26 39.0s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n15 f3: Brier 0.173 AUC 0.797 rho 0.00 range 400 zero wells 0.33 real 0.39 37.9s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n40 f0: Brier 0.182 AUC 0.893 rho 0.00 range 200 zero wells 0.23 real 0.32 44.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n40 f1: Brier 0.055 AUC 0.984 rho 0.00 range 6400 zero wells 0.20 real 0.42 41.6s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n40 f2: Brier 0.104 AUC 0.931 rho 0.00 range 6400 zero wells 0.33 real 0.45 42.2s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n40 f3: Brier 0.132 AUC 0.885 rho 0.00 range 3200 zero wells 0.35 real 0.53 44.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n300 f0: Brier 0.051 AUC 0.987 rho 0.00 range 6400 zero wells 0.26 real 0.54 55.7s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n300 f1: Brier 0.068 AUC 0.988 rho 0.00 range 6400 zero wells 0.29 real 0.50 54.0s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n300 f2: Brier 0.129 AUC 0.957 rho 0.00 range 6400 zero wells 0.27 real 0.53 51.8s
+[audit] parihaka_labels_train.npz: using array 'labels'
+CCS38 ik38 parihaka campaign n300 f3: Brier 0.121 AUC 0.949 rho 0.00 range 6400 zero wells 0.36 real 0.53 52.7s
